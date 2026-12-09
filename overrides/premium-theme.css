@@ -19,3 +19,22 @@ label{color:#cbdcf2}.kpi{background:linear-gradient(145deg,#12345c,#0a1c36);bord
 #networkStats .kpi:nth-child(1){border-top:3px solid #26a0ff}#networkStats .kpi:nth-child(2){border-top:3px solid #e8bd55}#networkStats .kpi:nth-child(3){border-top:3px solid #21c58b}#networkStats .kpi:nth-child(4){border-top:3px solid #ff8d65}
 @media(min-width:560px){.wrap{padding:22px}.card{padding:21px}}
 @media(prefers-reduced-motion:no-preference){.card{animation:sn-rise .35s ease both}@keyframes sn-rise{from{opacity:.75;transform:translateY(7px)}to{opacity:1;transform:none}}}
+
+/* Friendly visual icon system: clear, colorful and touch-friendly on Android */
+.card h2{gap:12px;min-height:42px}
+.card h2:before{content:"✦";display:inline-grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border-radius:13px;background:linear-gradient(145deg,#174b7d,#0b294b);border:1px solid #4b91d0;color:#ffd978;font-size:21px;box-shadow:0 5px 14px #0005,inset 0 1px #ffffff20}
+#serviceCard h2:before{content:"✨";background:linear-gradient(145deg,#4b3c75,#193b68)}
+#networkCard h2:before{content:"📶";background:linear-gradient(145deg,#075da9,#12345c)}
+#routerCard h2:before{content:"🌐";background:linear-gradient(145deg,#075e79,#123b60)}
+#bookingCard h2:before{content:"🗓️";background:linear-gradient(145deg,#67502a,#3b3150)}
+#salesCard h2:before{content:"🛍️";background:linear-gradient(145deg,#17654f,#123c50)}
+#maintenanceCard h2:before{content:"🛠️";background:linear-gradient(145deg,#76522c,#3e3651)}
+#installCard h2:before{content:"💾";background:linear-gradient(145deg,#24518a,#18345c)}
+.card h3{display:flex;align-items:center;gap:8px}
+.card h3:before{content:"◆";font-size:10px;color:#e8bd55;text-shadow:0 0 8px #e8bd55}
+.btn{min-height:42px;padding:10px 14px;letter-spacing:.1px}
+#addCustomer:before{content:"👤  "}#addPlan:before{content:"📦  "}#addExpense:before{content:"💸  "}
+#saveRouter:before{content:"💾  "}#testRouter:before{content:"🔎  "}#syncRouter:before{content:"🔄  "}
+#saveAppt:before{content:"🔔  "}#addProduct:before{content:"🛒  "}#printTicket:before{content:"🧾  "}#exportData:before{content:"📤  "}
+.btn:hover{filter:brightness(1.1)}
+@media(max-width:420px){.card{border-radius:17px;padding:15px}.card h2{font-size:17px}.card h2:before{flex-basis:36px;width:36px;height:36px}}
