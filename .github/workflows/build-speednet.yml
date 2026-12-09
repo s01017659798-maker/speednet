@@ -1,4 +1,4 @@
-name: Speed Net 2.3.6 — Stable Signed Build
+name: Speed Net 2.3.7 — Original Avatar Design
 on:
   workflow_dispatch:
   push:
@@ -29,10 +29,11 @@ jobs:
               marker='<link rel="stylesheet" href="premium-theme.css">'
               if marker not in s:
                   s=s.replace('</head>', marker+'\\n</head>', 1)
+              s=s.replace('الإصدار 2.3.5 تجريبي','الإصدار 2.3.7 تجريبي')
               p.write_text(s,encoding='utf-8')
           gradle=Path('speednet-src/android/app/build.gradle')
           s=gradle.read_text(encoding='utf-8')
-          s=s.replace("versionCode 28", "versionCode 29").replace("versionName '2.3.5'", "versionName '2.3.6'")
+          s=s.replace("versionCode 28", "versionCode 30").replace("versionName '2.3.5'", "versionName '2.3.7'")
           if 'signingConfigs {' not in s:
               s=s.rsplit('}',1)[0] + '''
               signingConfigs {
@@ -105,7 +106,7 @@ jobs:
         run: |
           APK=speednet-src/android/app/build/outputs/apk/release/app-release.apk
           BADGING=$("$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK")
-          echo "$BADGING" | grep -F "versionCode='29' versionName='2.3.6'"
+          echo "$BADGING" | grep -F "versionCode='30' versionName='2.3.7'"
           CERTS=$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK")
           echo "$CERTS"
           echo "$CERTS" | grep -F "Signer #1 certificate SHA-256 digest: 22521e40bacaec5f59009d1bb2124d2696358df0678383a5861b46a098f5a998" >/dev/null || {
@@ -115,12 +116,12 @@ jobs:
       - name: Create complete delivery
         run: |
           mkdir -p delivery
-          cp speednet-src/android/app/build/outputs/apk/release/app-release.apk delivery/SpeedNet-2.3.6-release.apk
+          cp speednet-src/android/app/build/outputs/apk/release/app-release.apk delivery/SpeedNet-2.3.7-release.apk
           cp speednet-src/README_AR.md delivery/
           printf '%s\n' \
             'Speed Net 2.3.6 — إصدار تجريبي موقّع' \
             '' \
-            '- Android versionCode 29 / versionName 2.3.6.' \
+            '- Android versionCode 30 / versionName 2.3.6.' \
             '- الحد الأدنى Android 6 (API 23) مع target SDK 35.' \
             '- يدعم اختبار اتصال MikroTik عبر API-SSL، مع مسار REST/HTTPS لأجهزة RouterOS 7 حسب إعداد الراوتر.' \
             '- الربط الحالي للقراءة فقط؛ لا يغيّر إعدادات الراوتر أو حسابات المشتركين.' \
@@ -128,11 +129,11 @@ jobs:
             '- البيانات المحلية لا تتم مزامنتها بين الأجهزة في هذه النسخة.' \
             > delivery/RELEASE-2.3.6-AR.txt
           cd speednet-src
-          zip -qr "$GITHUB_WORKSPACE/delivery/SpeedNet-2.3.6-source.zip" . -x '.git/*' '*/build/*' '*/.gradle/*' '*/__pycache__/*' '*/.pytest_cache/*' '*.pyc'
+          zip -qr "$GITHUB_WORKSPACE/delivery/SpeedNet-2.3.7-source.zip" . -x '.git/*' '*/build/*' '*/.gradle/*' '*/__pycache__/*' '*/.pytest_cache/*' '*.pyc'
           cd "$GITHUB_WORKSPACE/delivery"
-          zip -q SpeedNet-2.3.6-Complete.zip SpeedNet-2.3.6-release.apk SpeedNet-2.3.6-source.zip README_AR.md RELEASE-2.3.6-AR.txt
+          zip -q SpeedNet-2.3.7-Complete.zip SpeedNet-2.3.7-release.apk SpeedNet-2.3.7-source.zip README_AR.md RELEASE-2.3.6-AR.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: SpeedNet-2.3.6-Stable-Signed
-          path: delivery/SpeedNet-2.3.6-Complete.zip
+          name: SpeedNet-2.3.7-Stable-Signed
+          path: delivery/SpeedNet-2.3.7-Complete.zip
           if-no-files-found: error
