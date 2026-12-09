@@ -117,16 +117,16 @@ jobs:
           mkdir -p delivery
           cp speednet-src/android/app/build/outputs/apk/release/app-release.apk delivery/SpeedNet-2.3.6-release.apk
           cp speednet-src/README_AR.md delivery/
-          cat > delivery/RELEASE-2.3.6-AR.txt <<'EOF'
-Speed Net 2.3.6 — إصدار تجريبي موقّع
-
-- Android versionCode 29 / versionName 2.3.6.
-- الحد الأدنى Android 6 (API 23) مع target SDK 35.
-- يدعم اختبار اتصال MikroTik عبر API-SSL، مع مسار REST/HTTPS لأجهزة RouterOS 7 حسب إعداد الراوتر.
-- الربط الحالي للقراءة فقط؛ لا يغيّر إعدادات الراوتر أو حسابات المشتركين.
-- يلزم اختبار الاتصال على راوتر فعلي بنظام RouterOS 6 و7 قبل الاعتماد التشغيلي.
-- البيانات المحلية لا تتم مزامنتها بين الأجهزة في هذه النسخة.
-EOF
+          printf '%s\n' \
+            'Speed Net 2.3.6 — إصدار تجريبي موقّع' \
+            '' \
+            '- Android versionCode 29 / versionName 2.3.6.' \
+            '- الحد الأدنى Android 6 (API 23) مع target SDK 35.' \
+            '- يدعم اختبار اتصال MikroTik عبر API-SSL، مع مسار REST/HTTPS لأجهزة RouterOS 7 حسب إعداد الراوتر.' \
+            '- الربط الحالي للقراءة فقط؛ لا يغيّر إعدادات الراوتر أو حسابات المشتركين.' \
+            '- يلزم اختبار الاتصال على راوتر فعلي بنظام RouterOS 6 و7 قبل الاعتماد التشغيلي.' \
+            '- البيانات المحلية لا تتم مزامنتها بين الأجهزة في هذه النسخة.' \
+            > delivery/RELEASE-2.3.6-AR.txt
           cd speednet-src
           zip -qr "$GITHUB_WORKSPACE/delivery/SpeedNet-2.3.6-source.zip" . -x '.git/*' '*/build/*' '*/.gradle/*' '*/__pycache__/*' '*/.pytest_cache/*' '*.pyc'
           cd "$GITHUB_WORKSPACE/delivery"
