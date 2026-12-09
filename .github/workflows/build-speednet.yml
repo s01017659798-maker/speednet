@@ -1,0 +1,67 @@
+name: Speed Net 2.3.5 — Build and Test
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'SpeedNet-2.3.5-source.zip'
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack complete source
+        run: |
+          test -s SpeedNet-2.3.5-source.zip
+          mkdir -p speednet-src
+          unzip -q SpeedNet-2.3.5-source.zip -d speednet-src
+          test -f speednet-src/SpeedNet-2.3.4-Complete/android/app/build.gradle
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test bridge and web source
+        run: |
+          pip install -r speednet-src/SpeedNet-2.3.4-Complete/speednet-bridge/requirements.txt pytest
+          cd speednet-src/SpeedNet-2.3.4-Complete
+          python -m py_compile speednet-bridge/server.py speednet-bridge/test_server.py
+          pytest -q speednet-bridge/test_server.py
+          node --check web/app.js
+          node --check web/sw.js
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          p=Path('web/index.html').read_text(encoding='utf-8')
+          m=re.search(r'<script>([\\s\\S]*?)</script>',p)
+          assert m, 'inline application script missing'
+          Path('/tmp/speednet-inline.js').write_text(m.group(1),encoding='utf-8')
+          assert Path('web/index.html').read_bytes()==Path('android/app/src/main/assets/index.html').read_bytes()
+          PY
+          node --check /tmp/speednet-inline.js
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - uses: android-actions/setup-android@v3
+      - name: Install Android SDK 35
+        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Build Android APK
+        working-directory: speednet-src/SpeedNet-2.3.4-Complete/android
+        run: gradle --no-daemon assembleDebug
+      - name: Create one complete delivery ZIP
+        run: |
+          mkdir -p delivery
+          cp speednet-src/SpeedNet-2.3.4-Complete/android/app/build/outputs/apk/debug/app-debug.apk delivery/SpeedNet-2.3.5-debug.apk
+          cp speednet-src/SpeedNet-2.3.4-Complete/README_AR.md delivery/
+          cp speednet-src/SpeedNet-2.3.4-Complete/RELEASE-2.3.5-AR.txt delivery/
+          cd speednet-src/SpeedNet-2.3.4-Complete
+          zip -qr "$GITHUB_WORKSPACE/delivery/SpeedNet-2.3.5-source.zip" . -x '.git/*' '*/build/*' '*/.gradle/*' '*/__pycache__/*' '*/.pytest_cache/*' '*.pyc'
+          cd "$GITHUB_WORKSPACE/delivery"
+          zip -q SpeedNet-2.3.5-Complete.zip SpeedNet-2.3.5-debug.apk SpeedNet-2.3.5-source.zip README_AR.md RELEASE-2.3.5-AR.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SpeedNet-2.3.5-Complete
+          path: delivery/SpeedNet-2.3.5-Complete.zip
+          if-no-files-found: error
