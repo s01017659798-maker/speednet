@@ -171,7 +171,7 @@ jobs:
         run: |
           APK=speednet-src/android/app/build/outputs/apk/release/app-release.apk
           BADGING=$("$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK")
-          echo "$BADGING" | grep -F "versionCode='30' versionName='2.3.8'"
+          echo "$BADGING" | grep -F "versionCode='31' versionName='2.3.8'"
           CERTS=$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK")
           echo "$CERTS"
           echo "$CERTS" | grep -F "Signer #1 certificate SHA-256 digest: 22521e40bacaec5f59009d1bb2124d2696358df0678383a5861b46a098f5a998" >/dev/null || {
