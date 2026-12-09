@@ -31,7 +31,7 @@ jobs:
           from pathlib import Path
           import re
           p=Path('web/index.html').read_text(encoding='utf-8')
-          m=re.search(r'<script>([\\s\\S]*?)</script>',p)
+          m=re.search(r'<script>([\s\S]*?)</script>',p)
           assert m, 'inline application script missing'
           Path('/tmp/speednet-inline.js').write_text(m.group(1),encoding='utf-8')
           assert Path('web/index.html').read_bytes()==Path('android/app/src/main/assets/index.html').read_bytes()
