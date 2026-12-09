@@ -1,19 +1,13 @@
-name: Speed Net 2.3.5 — Build and Test
+name: Speed Net 2.3.6 — Stable Signed Build
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'SpeedNet-2.3.5-source.zip'
-      - 'overrides/**'
-      - '.github/workflows/build-speednet.yml'
 jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: Unpack complete source and apply premium original design
+      - name: Unpack source and apply premium design
         run: |
           test -s SpeedNet-2.3.5-source.zip
           mkdir -p speednet-src
@@ -21,7 +15,6 @@ jobs:
           test -f speednet-src/android/app/build.gradle
           test -f speednet-src/android/settings.gradle
           test -s overrides/premium-theme.css
-          # Copy every web runtime asset into the Android WebView bundle.
           mkdir -p speednet-src/android/app/src/main/assets
           cp -a speednet-src/web/. speednet-src/android/app/src/main/assets/
           cp overrides/premium-theme.css speednet-src/web/premium-theme.css
@@ -35,6 +28,28 @@ jobs:
               if marker not in s:
                   s=s.replace('</head>', marker+'\\n</head>', 1)
               p.write_text(s,encoding='utf-8')
+          gradle=Path('speednet-src/android/app/build.gradle')
+          s=gradle.read_text(encoding='utf-8')
+          s=s.replace("versionCode 28", "versionCode 29").replace("versionName '2.3.5'", "versionName '2.3.6'")
+          if 'signingConfigs {' not in s:
+              s=s.rsplit('}',1)[0] + '''
+              signingConfigs {
+                  release {
+                      storeFile file(System.getenv('ANDROID_KEYSTORE_PATH'))
+                      storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                      keyAlias System.getenv('ANDROID_KEY_ALIAS')
+                      keyPassword System.getenv('ANDROID_KEY_PASSWORD')
+                  }
+              }
+              buildTypes {
+                  release {
+                      signingConfig signingConfigs.release
+                      minifyEnabled false
+                  }
+              }
+          }
+          '''
+          gradle.write_text(s,encoding='utf-8')
           PY
       - uses: actions/setup-python@v5
         with:
@@ -65,26 +80,40 @@ jobs:
           export ANDROID_SDK_ROOT="$ANDROID_HOME"
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platform-tools' 'platforms;android-35' 'build-tools;35.0.0'
-      - name: Build Android APK
-        working-directory: speednet-src/android
-        run: gradle --no-daemon assembleDebug
-      - name: Verify Android APK signature
+      - name: Prepare permanent signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs speednet-src/android/app/build/outputs/apk/debug/app-debug.apk
-      - name: Create one complete delivery ZIP
+          test -n "$KEYSTORE_B64" || (echo "Missing GitHub Actions secret: ANDROID_KEYSTORE_BASE64" && exit 1)
+          test -n "$KEYSTORE_PASSWORD" || (echo "Missing GitHub Actions secret: ANDROID_KEYSTORE_PASSWORD" && exit 1)
+          test -n "$KEY_ALIAS" || (echo "Missing GitHub Actions secret: ANDROID_KEY_ALIAS" && exit 1)
+          test -n "$KEY_PASSWORD" || (echo "Missing GitHub Actions secret: ANDROID_KEY_PASSWORD" && exit 1)
+          echo "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/speednet-upload.jks"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/speednet-upload.jks" >> "$GITHUB_ENV"
+          echo "ANDROID_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+      - name: Build signed Android APK
+        working-directory: speednet-src/android
+        run: gradle --no-daemon assembleRelease
+      - name: Verify signed APK
+        run: |
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs speednet-src/android/app/build/outputs/apk/release/app-release.apk
+      - name: Create complete delivery
         run: |
           mkdir -p delivery
-          cp speednet-src/android/app/build/outputs/apk/debug/app-debug.apk delivery/SpeedNet-2.3.5-debug.apk
+          cp speednet-src/android/app/build/outputs/apk/release/app-release.apk delivery/SpeedNet-2.3.6-release.apk
           cp speednet-src/README_AR.md delivery/
-          cp speednet-src/RELEASE-2.3.5-AR.txt delivery/
+          cp speednet-src/RELEASE-2.3.5-AR.txt delivery/RELEASE-2.3.6-AR.txt
           cd speednet-src
-          zip -qr "$GITHUB_WORKSPACE/delivery/SpeedNet-2.3.5-source.zip" . -x '.git/*' '*/build/*' '*/.gradle/*' '*/__pycache__/*' '*/.pytest_cache/*' '*.pyc'
+          zip -qr "$GITHUB_WORKSPACE/delivery/SpeedNet-2.3.6-source.zip" . -x '.git/*' '*/build/*' '*/.gradle/*' '*/__pycache__/*' '*/.pytest_cache/*' '*.pyc'
           cd "$GITHUB_WORKSPACE/delivery"
-          zip -q SpeedNet-2.3.5-Complete.zip SpeedNet-2.3.5-debug.apk SpeedNet-2.3.5-source.zip README_AR.md RELEASE-2.3.5-AR.txt
+          zip -q SpeedNet-2.3.6-Complete.zip SpeedNet-2.3.6-release.apk SpeedNet-2.3.6-source.zip README_AR.md RELEASE-2.3.6-AR.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: SpeedNet-2.3.5-Complete
-          path: |
-            delivery/SpeedNet-2.3.5-Complete.zip
-            speednet-src/android/app/build/outputs/apk/debug/app-debug.apk
+          name: SpeedNet-2.3.6-Stable-Signed
+          path: delivery/SpeedNet-2.3.6-Complete.zip
           if-no-files-found: error
