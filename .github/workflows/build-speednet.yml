@@ -50,6 +50,9 @@ jobs:
       - name: Build Android APK
         working-directory: speednet-src/android
         run: gradle --no-daemon assembleDebug
+      - name: Verify Android APK signature
+        run: |
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs speednet-src/android/app/build/outputs/apk/debug/app-debug.apk
       - name: Create one complete delivery ZIP
         run: |
           mkdir -p delivery
@@ -63,5 +66,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: SpeedNet-2.3.5-Complete
-          path: delivery/SpeedNet-2.3.5-Complete.zip
+          path: |
+            delivery/SpeedNet-2.3.5-Complete.zip
+            speednet-src/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
