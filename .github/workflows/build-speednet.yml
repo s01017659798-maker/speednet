@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'SpeedNet-2.3.5-source.zip'
+      - 'overrides/**'
       - '.github/workflows/build-speednet.yml'
 jobs:
   build:
@@ -12,13 +13,26 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: Unpack complete source
+      - name: Unpack complete source and apply premium original design
         run: |
           test -s SpeedNet-2.3.5-source.zip
           mkdir -p speednet-src
           unzip -q SpeedNet-2.3.5-source.zip -d speednet-src
           test -f speednet-src/android/app/build.gradle
           test -f speednet-src/android/settings.gradle
+          test -s overrides/premium-theme.css
+          cp overrides/premium-theme.css speednet-src/web/premium-theme.css
+          cp overrides/premium-theme.css speednet-src/android/app/src/main/assets/premium-theme.css
+          python - <<'PY'
+          from pathlib import Path
+          for name in ('web/index.html','android/app/src/main/assets/index.html'):
+              p=Path('speednet-src')/name
+              s=p.read_text(encoding='utf-8')
+              marker='<link rel="stylesheet" href="premium-theme.css">'
+              if marker not in s:
+                  s=s.replace('</head>', marker+'\\n</head>', 1)
+              p.write_text(s,encoding='utf-8')
+          PY
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -33,6 +47,7 @@ jobs:
           python - <<'PY'
           from pathlib import Path
           assert Path('web/index.html').read_bytes()==Path('android/app/src/main/assets/index.html').read_bytes()
+          assert '<link rel="stylesheet" href="premium-theme.css">' in Path('web/index.html').read_text()
           PY
       - uses: actions/setup-java@v4
         with:
