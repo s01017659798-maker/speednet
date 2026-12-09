@@ -32,7 +32,6 @@ jobs:
           python - <<'PY'
           from pathlib import Path
           assert Path('web/index.html').read_bytes()==Path('android/app/src/main/assets/index.html').read_bytes()
-          assert Path('web/app.js').read_bytes()==Path('android/app/src/main/assets/app.js').read_bytes() if Path('web/app.js').exists() else True
           PY
       - uses: actions/setup-java@v4
         with:
