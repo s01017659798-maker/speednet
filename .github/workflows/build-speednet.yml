@@ -1,4 +1,4 @@
-name: Speed Net 2.3.7 — Original Avatar Design
+name: Speed Net 2.3.8 — Original Avatar Design
 on:
   workflow_dispatch:
   push:
@@ -33,7 +33,7 @@ jobs:
               p.write_text(s,encoding='utf-8')
           gradle=Path('speednet-src/android/app/build.gradle')
           s=gradle.read_text(encoding='utf-8')
-          s=s.replace("versionCode 28", "versionCode 30").replace("versionName '2.3.5'", "versionName '2.3.7'")
+          s=s.replace("versionCode 28", "versionCode 31").replace("versionName '2.3.5'", "versionName '2.3.7'")
           if 'signingConfigs {' not in s:
               s=s.rsplit('}',1)[0] + '''
               signingConfigs {
@@ -53,6 +53,71 @@ jobs:
           }
           '''
           gradle.write_text(s,encoding='utf-8')
+          PY
+      - name: Add optional customer-linked network fault log
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          panel = r"""
+          <!-- SPEEDNET_OPTIONAL_FAULTS_START -->
+          <section id="snFaultDesk" class="card" dir="rtl" style="margin:18px auto;max-width:760px">
+            <h2>بلاغات أعطال الإنترنت والشبكة</h2>
+            <p>سجّل العطل واربطه ببيانات العميل. كل الحقول اختيارية ويمكن حفظ البلاغ بالمعلومات المتاحة فقط.</p>
+            <form id="snFaultForm">
+              <h3>بيانات العميل</h3>
+              <label for="snClientName">اسم العميل (اختياري)</label><input id="snClientName" placeholder="اسم العميل">
+              <label for="snClientPhone">رقم الهاتف (اختياري)</label><input id="snClientPhone" type="tel" placeholder="رقم التواصل">
+              <label for="snClientAddress">العنوان (اختياري)</label><input id="snClientAddress" placeholder="العنوان أو المنطقة">
+              <h3>بيانات الاتصال والشبكة</h3>
+              <label for="snTunnelType">نوع الاتصال / Tunnel (اختياري)</label>
+              <select id="snTunnelType"><option value="">بدون تحديد</option><option>PPPoE</option><option>L2TP</option><option>PPTP</option><option>SSTP</option><option>WireGuard</option><option>Hotspot</option><option>Static IP</option><option>غير ذلك</option></select>
+              <label for="snIpAddress">IP Address (اختياري)</label><input id="snIpAddress" inputmode="decimal" placeholder="مثال: 192.168.1.10">
+              <label for="snTunnelName">اسم أو رقم Tunnel (اختياري)</label><input id="snTunnelName" placeholder="اسم النفق أو رقمه">
+              <label for="snPppUser">اسم المستخدم (اختياري)</label><input id="snPppUser" placeholder="PPPoE / Hotspot username">
+              <label for="snMacAddress">MAC Address (اختياري)</label><input id="snMacAddress" placeholder="MAC Address">
+              <h3>تفاصيل العطل</h3>
+              <label for="snFaultType">نوع العطل (اختياري)</label>
+              <select id="snFaultType"><option value="">بدون تحديد</option><option>انقطاع الإنترنت</option><option>ضعف السرعة</option><option>فصل متكرر</option><option>مشكلة Tunnel</option><option>مشكلة IP</option><option>عطل راوتر أو شبكة داخلية</option><option>أخرى</option></select>
+              <label for="snFaultDetails">وصف العطل (اختياري)</label><textarea id="snFaultDetails" rows="3" placeholder="اكتب تفاصيل المشكلة إن توفرت"></textarea>
+              <label for="snFaultTech">الفني المسؤول (اختياري)</label><input id="snFaultTech" placeholder="اسم الفني">
+              <label for="snFaultDue">موعد الصيانة (اختياري)</label><input id="snFaultDue" type="datetime-local">
+              <button class="btn gold" type="submit">حفظ بلاغ العطل</button>
+            </form>
+            <div id="snFaultList" aria-live="polite"></div>
+          </section>
+          <script>
+          (() => {
+            const key='speednet_optional_network_faults_v1';
+            const $=id=>document.getElementById(id);
+            const fields=['snClientName','snClientPhone','snClientAddress','snTunnelType','snIpAddress','snTunnelName','snPppUser','snMacAddress','snFaultType','snFaultDetails','snFaultTech','snFaultDue'];
+            const read=()=>{try{return JSON.parse(localStorage.getItem(key)||'[]')}catch(_){return []}};
+            const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+            const render=()=>{
+              const rows=read();
+              $('snFaultList').innerHTML=rows.length?'<h3>البلاغات المحفوظة على هذا الجهاز</h3>'+rows.map((r,i)=>'<article class="item" style="padding:12px;margin:9px 0"><b>'+(esc(r.snFaultType)||'عطل شبكة')+'</b><p>العميل: '+(esc(r.snClientName)||'غير محدد')+' — الهاتف: '+(esc(r.snClientPhone)||'غير محدد')+'</p><p>IP: '+(esc(r.snIpAddress)||'غير محدد')+' — Tunnel: '+(esc(r.snTunnelType)||'غير محدد')+' / '+(esc(r.snTunnelName)||'')+'</p><p>الوصف: '+(esc(r.snFaultDetails)||'لا يوجد وصف')+'</p><small>تاريخ التسجيل: '+esc(r.createdAt)+'</small> <button type="button" class="btn red" data-sn-delete="'+i+'">حذف</button></article>').join(''):'<p class="small">لا توجد بلاغات محفوظة حتى الآن.</p>';
+            };
+            $('snFaultForm')?.addEventListener('submit',e=>{
+              e.preventDefault();
+              const item={};fields.forEach(id=>item[id]=$(id)?.value?.trim()||'');
+              item.createdAt=new Date().toLocaleString('ar-EG');
+              const rows=read();rows.unshift(item);localStorage.setItem(key,JSON.stringify(rows));
+              $('snFaultForm').reset();render();
+            });
+            $('snFaultList')?.addEventListener('click',e=>{
+              const b=e.target.closest('[data-sn-delete]');if(!b)return;
+              const rows=read();rows.splice(Number(b.dataset.snDelete),1);localStorage.setItem(key,JSON.stringify(rows));render();
+            });
+            render();
+          })();
+          </script>
+          <!-- SPEEDNET_OPTIONAL_FAULTS_END -->
+          """
+          for name in ('web/index.html','android/app/src/main/assets/index.html'):
+              p=Path('speednet-src')/name
+              html=p.read_text(encoding='utf-8')
+              if 'SPEEDNET_OPTIONAL_FAULTS_START' not in html:
+                  html=html.replace('</body>', panel+'\\n</body>', 1)
+              p.write_text(html,encoding='utf-8')
           PY
       - uses: actions/setup-python@v5
         with:
@@ -119,7 +184,7 @@ jobs:
           cp speednet-src/android/app/build/outputs/apk/release/app-release.apk delivery/SpeedNet-2.3.7-release.apk
           cp speednet-src/README_AR.md delivery/
           printf '%s\n' \
-            'Speed Net 2.3.6 — إصدار تجريبي موقّع' \
+            'Speed Net 2.3.8 — إصدار تجريبي موقّع' \
             '' \
             '- Android versionCode 30 / versionName 2.3.6.' \
             '- الحد الأدنى Android 6 (API 23) مع target SDK 35.' \
@@ -127,7 +192,7 @@ jobs:
             '- الربط الحالي للقراءة فقط؛ لا يغيّر إعدادات الراوتر أو حسابات المشتركين.' \
             '- يلزم اختبار الاتصال على راوتر فعلي بنظام RouterOS 6 و7 قبل الاعتماد التشغيلي.' \
             '- البيانات المحلية لا تتم مزامنتها بين الأجهزة في هذه النسخة.' \
-            > delivery/RELEASE-2.3.6-AR.txt
+            > delivery/RELEASE-2.3.8-AR.txt
           cd speednet-src
           zip -qr "$GITHUB_WORKSPACE/delivery/SpeedNet-2.3.7-source.zip" . -x '.git/*' '*/build/*' '*/.gradle/*' '*/__pycache__/*' '*/.pytest_cache/*' '*.pyc'
           cd "$GITHUB_WORKSPACE/delivery"
