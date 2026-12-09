@@ -21,6 +21,9 @@ jobs:
           test -f speednet-src/android/app/build.gradle
           test -f speednet-src/android/settings.gradle
           test -s overrides/premium-theme.css
+          # Copy every web runtime asset into the Android WebView bundle.
+          mkdir -p speednet-src/android/app/src/main/assets
+          cp -a speednet-src/web/. speednet-src/android/app/src/main/assets/
           cp overrides/premium-theme.css speednet-src/web/premium-theme.css
           cp overrides/premium-theme.css speednet-src/android/app/src/main/assets/premium-theme.css
           python - <<'PY'
