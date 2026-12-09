@@ -1,15 +1,21 @@
 name: Speed Net 2.3.5 — Build and Test
 on:
-  workflow_dispatch:
   push:
     branches: [main]
     paths:
-      - 'SpeedNet-2.3.5-source.zip'
+      - 'SpeedNet-2.3.5-upload.complete'
+  workflow_dispatch:
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Assemble uploaded source archive
+        run: |
+          test -s SpeedNet-2.3.5-upload.complete
+          cat upload/part-*.b64 > /tmp/source.zip.b64
+          base64 -d /tmp/source.zip.b64 > SpeedNet-2.3.5-source.zip
+          unzip -tq SpeedNet-2.3.5-source.zip
       - name: Unpack complete source
         run: |
           test -s SpeedNet-2.3.5-source.zip
@@ -31,7 +37,7 @@ jobs:
           from pathlib import Path
           import re
           p=Path('web/index.html').read_text(encoding='utf-8')
-          m=re.search(r'<script>([\s\S]*?)</script>',p)
+          m=re.search(r'<script>([\\s\\S]*?)</script>',p)
           assert m, 'inline application script missing'
           Path('/tmp/speednet-inline.js').write_text(m.group(1),encoding='utf-8')
           assert Path('web/index.html').read_bytes()==Path('android/app/src/main/assets/index.html').read_bytes()
