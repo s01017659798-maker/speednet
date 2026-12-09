@@ -1,6 +1,8 @@
 name: Speed Net 2.3.6 — Stable Signed Build
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -99,15 +101,32 @@ jobs:
       - name: Build signed Android APK
         working-directory: speednet-src/android
         run: gradle --no-daemon assembleRelease
-      - name: Verify signed APK
+      - name: Verify version and permanent signing certificate
         run: |
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs speednet-src/android/app/build/outputs/apk/release/app-release.apk
+          APK=speednet-src/android/app/build/outputs/apk/release/app-release.apk
+          BADGING=$("$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK")
+          echo "$BADGING" | grep -F "versionCode='29' versionName='2.3.6'"
+          CERTS=$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK")
+          echo "$CERTS"
+          echo "$CERTS" | grep -F "Signer #1 certificate SHA-256 digest: 22521e40bacaec5f59009d1bb2124d2696358df0678383a5861b46a098f5a998" >/dev/null || {
+            echo "ERROR: APK certificate does not match the permanent Speed Net signing key."
+            exit 1
+          }
       - name: Create complete delivery
         run: |
           mkdir -p delivery
           cp speednet-src/android/app/build/outputs/apk/release/app-release.apk delivery/SpeedNet-2.3.6-release.apk
           cp speednet-src/README_AR.md delivery/
-          cp speednet-src/RELEASE-2.3.5-AR.txt delivery/RELEASE-2.3.6-AR.txt
+          cat > delivery/RELEASE-2.3.6-AR.txt <<'EOF'
+Speed Net 2.3.6 — إصدار تجريبي موقّع
+
+- Android versionCode 29 / versionName 2.3.6.
+- الحد الأدنى Android 6 (API 23) مع target SDK 35.
+- يدعم اختبار اتصال MikroTik عبر API-SSL، مع مسار REST/HTTPS لأجهزة RouterOS 7 حسب إعداد الراوتر.
+- الربط الحالي للقراءة فقط؛ لا يغيّر إعدادات الراوتر أو حسابات المشتركين.
+- يلزم اختبار الاتصال على راوتر فعلي بنظام RouterOS 6 و7 قبل الاعتماد التشغيلي.
+- البيانات المحلية لا تتم مزامنتها بين الأجهزة في هذه النسخة.
+EOF
           cd speednet-src
           zip -qr "$GITHUB_WORKSPACE/delivery/SpeedNet-2.3.6-source.zip" . -x '.git/*' '*/build/*' '*/.gradle/*' '*/__pycache__/*' '*/.pytest_cache/*' '*.pyc'
           cd "$GITHUB_WORKSPACE/delivery"
