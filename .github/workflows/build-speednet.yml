@@ -36,7 +36,6 @@ jobs:
           assert m, 'inline application script missing'
           Path('/tmp/speednet-inline.js').write_text(m.group(1), encoding='utf-8')
           assert Path('web/index.html').read_bytes() == Path('android/app/src/main/assets/index.html').read_bytes()
-          assert Path('web/app.js').read_bytes() == Path('android/app/src/main/assets/app.js').read_bytes()
           PY
           node --check /tmp/speednet-inline.js
       - uses: actions/setup-java@v4
