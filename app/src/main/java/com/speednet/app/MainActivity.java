@@ -49,7 +49,7 @@ public class MainActivity extends Activity {
             else line+="\n"+c.getString(2);
             final int id=c.getInt(0);LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setPadding(8,8,8,8);card.setBackgroundColor(panel);TextView t=txt(line,15,Color.WHITE);card.addView(t);
             Button edit=btn("تعديل السجل");edit.setOnClickListener(v->editDialog(key,id));card.addView(edit);
-            Button del=btn(key.equals("store_orders")?"إلغاء الطلب وإرجاع المخزون":"حذف السجل");del.setOnClickListener(v->new AlertDialog.Builder(this).setMessage("تأكيد حذف السجل؟").setNegativeButton("إلغاء",null).setPositiveButton("حذف",(d,w)->{db.delete(table(key),id);showList(key);}).show());card.addView(del);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,6,0,6);body.addView(card,p);}
+            Button del=btn(key.equals("store_orders")?"إلغاء الطلب وإرجاع المخزون":"حذف السجل");del.setOnClickListener(v->new AlertDialog.Builder(this).setMessage(key.equals("store_orders")?"تأكيد إلغاء الطلب وإرجاع المخزون؟":"تأكيد حذف السجل؟").setNegativeButton("إلغاء",null).setPositiveButton("حذف",(d,w)->{db.delete(table(key),id);showList(key);}).show());card.addView(del);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,6,0,6);body.addView(card,p);}
         c.close();}
     private EditText field(LinearLayout box,String hint){EditText e=new EditText(this);e.setSingleLine(true);e.setHint(hint);e.setTextColor(Color.WHITE);e.setHintTextColor(0xFFB7C1D1);e.setBackgroundTintList(android.content.res.ColorStateList.valueOf(gold));box.addView(e);return e;}
     private void addDialog(String key){LinearLayout box=new LinearLayout(this);box.setPadding(18,4,18,4);box.setOrientation(1);box.setBackgroundColor(navy);EditText a=null,b=null,c=null,d=null,e=null,f=null;
@@ -124,16 +124,16 @@ public class MainActivity extends Activity {
     private void network(){base("الشبكة والراوترات");body.addView(txt("قسم إعدادات الشبكة مخصص لربط آمن بخادم وسيط داخل الشبكة. لم يتم تفعيل أوامر MikroTik بعد، ولن نعرض حالة اتصال غير مختبرة.",15,Color.WHITE));action("إضافة بيانات جهاز للشبكة",()->new AlertDialog.Builder(this).setMessage("أضف جهاز الراوتر أو السيرفر من قسم الفنيين/الملاحظات مؤقتاً. الربط الفعلي يتطلب إعداد عنوان الخادم ومفتاح اتصال آمن واختبار RouterOS 6 أو 7.").setPositiveButton("حسنًا",null).show());action("⌂ الرئيسية",()->showHome());}
     private void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
     private class DB extends SQLiteOpenHelper{
-        DB(Context c){super(c,"speednet.db",null,3);}
+        DB(Context c){super(c,"speednet.db",null,4);}
         public void onCreate(SQLiteDatabase d){d.execSQL("CREATE TABLE customers(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT,phone TEXT,address TEXT)");
             d.execSQL("CREATE TABLE subscriptions(id INTEGER PRIMARY KEY AUTOINCREMENT,customer TEXT,plan TEXT,speed TEXT,start_at TEXT,end_at TEXT,price REAL,status TEXT DEFAULT 'نشط')");
             d.execSQL("CREATE TABLE jobs(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT,customer TEXT,technician TEXT,visit TEXT,status TEXT,cost REAL)");
             d.execSQL("CREATE TABLE appointments(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT,when_at TEXT,notes TEXT)");
             d.execSQL("CREATE TABLE technicians(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT,phone TEXT,specialty TEXT)");
             d.execSQL("CREATE TABLE inventory(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT,qty REAL,price REAL)");
-            d.execSQL("CREATE TABLE transactions(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT,amount REAL,kind TEXT,created TEXT)");
+            d.execSQL("CREATE TABLE transactions(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT,amount REAL,kind TEXT,created TEXT,order_id INTEGER,product_id INTEGER)");
             d.execSQL("CREATE TABLE products(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT,category TEXT,sku TEXT,price REAL,qty REAL,details TEXT)");
-            d.execSQL("CREATE TABLE store_orders(id INTEGER PRIMARY KEY AUTOINCREMENT,product TEXT,customer TEXT,phone TEXT,qty REAL,status TEXT,total REAL,created TEXT)");}
+            d.execSQL("CREATE TABLE store_orders(id INTEGER PRIMARY KEY AUTOINCREMENT,product TEXT,customer TEXT,phone TEXT,qty REAL,status TEXT,total REAL,created TEXT,product_id INTEGER)");}
         public void onUpgrade(SQLiteDatabase d,int o,int n){
             if(o<2)d.execSQL("CREATE TABLE IF NOT EXISTS subscriptions(id INTEGER PRIMARY KEY AUTOINCREMENT,customer TEXT,plan TEXT,speed TEXT,start_at TEXT,end_at TEXT,price REAL,status TEXT DEFAULT 'نشط')");
             if(o<3){
@@ -159,7 +159,7 @@ public class MainActivity extends Activity {
             double total=price*qty;
             d.beginTransaction();
             try{
-                ContentValues order=new ContentValues();order.put("product",product);order.put("customer",customer);order.put("phone",phone);order.put("qty",qty);order.put("status",status);order.put("total",total);order.put("created",new SimpleDateFormat("yyyy-MM-dd",Locale.US).format(new Date()));
+                ContentValues order=new ContentValues();order.put("product_id",productId);order.put("product",product);order.put("customer",customer);order.put("phone",phone);order.put("qty",qty);order.put("status",status);order.put("total",total);order.put("created",new SimpleDateFormat("yyyy-MM-dd",Locale.US).format(new Date()));
                 long orderId=d.insertOrThrow("store_orders",null,order);
                 ContentValues stock=new ContentValues();stock.put("qty",available-qty);
                 d.update("products",stock,"id=?",new String[]{String.valueOf(productId)});
@@ -205,12 +205,21 @@ public class MainActivity extends Activity {
             if(!"store_orders".equals(t)){d.delete(t,"id=?",new String[]{String.valueOf(id)});return;}
             d.beginTransaction();
             try{
-                Cursor order=d.rawQuery("SELECT product,qty,status FROM store_orders WHERE id=?",new String[]{String.valueOf(id)});
+                Cursor order=d.rawQuery("SELECT product,qty,status,product_id FROM store_orders WHERE id=?",new String[]{String.valueOf(id)});
                 if(!order.moveToFirst()){order.close();d.setTransactionSuccessful();return;}
-                String product=order.getString(0);double qty=order.getDouble(1);String status=order.getString(2);order.close();
+                String product=order.getString(0);double qty=order.getDouble(1);String status=order.getString(2);
+                int productId=order.isNull(3)?-1:order.getInt(3);order.close();
                 if(!"ملغي".equals(status)){
-                    d.execSQL("UPDATE products SET qty=qty+? WHERE id=(SELECT id FROM products WHERE name=? COLLATE NOCASE ORDER BY id DESC LIMIT 1)",new Object[]{qty,product});
-                    d.delete("transactions","title LIKE ?",new String[]{"%طلب رقم "+id});
+                    if(productId>0){
+                        d.execSQL("UPDATE products SET qty=qty+? WHERE id=?",new Object[]{qty,productId});
+                    }else{
+                        d.execSQL("UPDATE products SET qty=qty+? WHERE id=(SELECT id FROM products WHERE name=? COLLATE NOCASE ORDER BY id DESC LIMIT 1)",new Object[]{qty,product});
+                    }
+                    ContentValues cancelledSale=new ContentValues();cancelledSale.put("kind","ملغي");
+                    int changed=d.update("transactions",cancelledSale,"order_id=?",new String[]{String.valueOf(id)});
+                    if(changed==0){
+                        d.execSQL("UPDATE transactions SET kind='ملغي' WHERE title LIKE ?",new Object[]{"%طلب رقم "+id+"%"});
+                    }
                     ContentValues cancelled=new ContentValues();cancelled.put("status","ملغي");
                     d.update("store_orders",cancelled,"id=?",new String[]{String.valueOf(id)});
                 }
