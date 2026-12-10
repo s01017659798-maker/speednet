@@ -59,6 +59,31 @@ jobs:
           '''
           gradle.write_text(s,encoding='utf-8')
           PY
+          cat > speednet-src/README_AR.md <<'EOF'
+          # Speed Net 2.3.9 — الحزمة الموحدة
+          
+          تتضمن الحزمة تطبيق Android وواجهة الويب وخدمة الربط الاختيارية مع MikroTik.
+          
+          - Android versionName: 2.3.9، versionCode: 32، والحد الأدنى Android 6 (API 23).
+          - اتصال MikroTik للقراءة فقط عبر API-SSL، مع مسار REST/HTTPS لـ RouterOS 7 حسب إعداد الراوتر.
+          - لم يتم اختبار الاتصال على راوتر المستخدم الفعلي؛ يلزم اختبار ميداني على RouterOS 6 و7.
+          - البيانات محلية في هذه النسخة ولا توجد مزامنة مركزية مكتملة بين الأجهزة.
+          - APK الإصدار موقّع بمفتاح النشر المضبوط في GitHub Actions وتم التحقق آليًا من بصمة الشهادة.
+          - نجاح البناء لا يغني عن اختبار التثبيت والتشغيل على هاتف فعلي.
+          
+          خدمة الربط الوسيطة اختيارية. احمها برمز طويل عشوائي وVPN أو HTTPS Reverse Proxy، ولا تعرض منفذها مباشرة للإنترنت.
+          EOF
+          rm -f speednet-src/RELEASE-2.3.5-AR.txt
+          cat > speednet-src/RELEASE-2.3.9-AR.txt <<'EOF'
+          Speed Net 2.3.9 — إصدار تجريبي موقّع
+          
+          - Android versionCode 32 / versionName 2.3.9.
+          - الحد الأدنى Android 6 (API 23)، والبناء باستخدام Android SDK 35.
+          - الربط مع MikroTik للقراءة فقط؛ لا يغير إعدادات الراوتر أو حسابات المشتركين.
+          - يلزم اختبار الاتصال على راوتر فعلي بنظام RouterOS 6 و7 قبل الاعتماد التشغيلي.
+          - البيانات محلية في هذه النسخة ولا توجد مزامنة مركزية مكتملة.
+          - تم التحقق آليًا من APK وبصمة شهادة التوقيع؛ لم يتم اختبار التثبيت على هاتف فعلي.
+          EOF
       - name: Add optional customer-linked network fault log
         run: |
           python - <<'PY'
