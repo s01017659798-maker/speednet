@@ -202,7 +202,9 @@ public class MainActivity extends Activity {
             d.execSQL("CREATE TABLE products(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT,category TEXT,sku TEXT,price REAL,qty REAL,details TEXT)");
             d.execSQL("CREATE TABLE store_orders(id INTEGER PRIMARY KEY AUTOINCREMENT,product TEXT,customer TEXT,phone TEXT,qty REAL,status TEXT,total REAL,created TEXT,product_id INTEGER)");
             d.execSQL("CREATE TABLE invoices(id INTEGER PRIMARY KEY AUTOINCREMENT,customer TEXT,description TEXT,total REAL,paid REAL,status TEXT,created TEXT)");
-            d.execSQL("CREATE TABLE payments(id INTEGER PRIMARY KEY AUTOINCREMENT,invoice_id INTEGER,amount REAL,created TEXT)");\n            d.execSQL("CREATE TABLE network_assets(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT,ip TEXT,mac TEXT,type TEXT,channel TEXT,location TEXT,notes TEXT)");\n            d.execSQL("CREATE TABLE service_prices(id INTEGER PRIMARY KEY AUTOINCREMENT,service TEXT,kind TEXT,price REAL,unit TEXT,notes TEXT)");}
+            d.execSQL("CREATE TABLE payments(id INTEGER PRIMARY KEY AUTOINCREMENT,invoice_id INTEGER,amount REAL,created TEXT)");
+            d.execSQL("CREATE TABLE network_assets(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT,ip TEXT,mac TEXT,type TEXT,channel TEXT,location TEXT,notes TEXT)");
+            d.execSQL("CREATE TABLE service_prices(id INTEGER PRIMARY KEY AUTOINCREMENT,service TEXT,kind TEXT,price REAL,unit TEXT,notes TEXT)");}
         public void onUpgrade(SQLiteDatabase d,int o,int n){
             if(o<2)d.execSQL("CREATE TABLE IF NOT EXISTS subscriptions(id INTEGER PRIMARY KEY AUTOINCREMENT,customer TEXT,plan TEXT,speed TEXT,start_at TEXT,end_at TEXT,price REAL,status TEXT DEFAULT 'نشط')");
             if(o<3){
@@ -223,7 +225,13 @@ public class MainActivity extends Activity {
             Cursor c=d.rawQuery("PRAGMA table_info("+table+")",null);
             try{while(c.moveToNext())if(column.equalsIgnoreCase(c.getString(1)))return true;return false;}finally{c.close();}
         }
-        void insert(String table,ContentValues v){getWritableDatabase().insert(table,null,v);}\n        void addNetworkAsset(String n,String ip,String mac,String type,String channel,String location,String notes){ContentValues v=new ContentValues();v.put("name",n);v.put("ip",ip);v.put("mac",mac);v.put("type",type);v.put("channel",channel);v.put("location",location);v.put("notes",notes);insert("network_assets",v);}\n        Cursor networkAssets(){return list("network_assets");}\n        void deleteNetworkAsset(int id){getWritableDatabase().delete("network_assets","id=?",new String[]{String.valueOf(id)});}\n        void addServicePrice(String service,String kind,double price,String unit,String notes){ContentValues v=new ContentValues();v.put("service",service);v.put("kind",kind);v.put("price",price);v.put("unit",unit);v.put("notes",notes);insert("service_prices",v);}\n        Cursor servicePrices(){return list("service_prices");}\n        void deleteServicePrice(int id){getWritableDatabase().delete("service_prices","id=?",new String[]{String.valueOf(id)});}
+        void insert(String table,ContentValues v){getWritableDatabase().insert(table,null,v);}
+        void addNetworkAsset(String n,String ip,String mac,String type,String channel,String location,String notes){ContentValues v=new ContentValues();v.put("name",n);v.put("ip",ip);v.put("mac",mac);v.put("type",type);v.put("channel",channel);v.put("location",location);v.put("notes",notes);insert("network_assets",v);}
+        Cursor networkAssets(){return list("network_assets");}
+        void deleteNetworkAsset(int id){getWritableDatabase().delete("network_assets","id=?",new String[]{String.valueOf(id)});}
+        void addServicePrice(String service,String kind,double price,String unit,String notes){ContentValues v=new ContentValues();v.put("service",service);v.put("kind",kind);v.put("price",price);v.put("unit",unit);v.put("notes",notes);insert("service_prices",v);}
+        Cursor servicePrices(){return list("service_prices");}
+        void deleteServicePrice(int id){getWritableDatabase().delete("service_prices","id=?",new String[]{String.valueOf(id)});}
         void addCustomer(String n,String p,String a){ContentValues v=new ContentValues();v.put("name",n);v.put("phone",p);v.put("address",a);insert("customers",v);}
         void addSubscription(String customer,String plan,String speed,String start,String end,double price){ContentValues v=new ContentValues();v.put("customer",customer);v.put("plan",plan);v.put("speed",speed);v.put("start_at",start);v.put("end_at",end);v.put("price",price);v.put("status","نشط");insert("subscriptions",v);}
         void addJob(String t,String c,String tech,String visit,String status,double cost){ContentValues v=new ContentValues();v.put("title",t);v.put("customer",c);v.put("technician",tech);v.put("visit",visit);v.put("status",status);v.put("cost",cost);insert("jobs",v);}
