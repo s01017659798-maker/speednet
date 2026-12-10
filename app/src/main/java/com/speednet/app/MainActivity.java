@@ -1,95 +1,87 @@
 package com.speednet.app;
 
-import android.app.Activity;
+import android.app.*;
 import android.os.Bundle;
 import android.graphics.Color;
 import android.graphics.Typeface;
-import android.view.Gravity;
-import android.view.View;
+import android.view.*;
 import android.widget.*;
-import android.content.SharedPreferences;
-import org.json.JSONArray;
-import org.json.JSONException;
+import android.content.*;
+import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
+import android.database.sqlite.SQLiteOpenHelper;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
 
 public class MainActivity extends Activity {
-    private final int navy = Color.rgb(10, 22, 48);
-    private final int gold = Color.rgb(220, 174, 75);
-    private LinearLayout list;
-    private EditText nameInput;
-    private SharedPreferences prefs;
-    private JSONArray subscribers;
-
-    @Override public void onCreate(Bundle state) {
-        super.onCreate(state);
-        getWindow().setStatusBarColor(navy);
-        getWindow().setNavigationBarColor(navy);
-        prefs = getSharedPreferences("speednet_local", MODE_PRIVATE);
-        try { subscribers = new JSONArray(prefs.getString("subscribers", "[]")); }
-        catch (JSONException e) { subscribers = new JSONArray(); }
-        buildScreen();
-        renderSubscribers();
-    }
-
-    private TextView text(String value, int size, int color) {
-        TextView t = new TextView(this);
-        t.setText(value); t.setTextSize(size); t.setTextColor(color);
-        t.setGravity(Gravity.CENTER_VERTICAL); t.setPadding(18, 12, 18, 12);
-        return t;
-    }
-
-    private void buildScreen() {
-        ScrollView scroll = new ScrollView(this);
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL); root.setPadding(18, 18, 18, 24);
-        root.setBackgroundColor(navy); root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        TextView title = text("Speed Net", 28, gold); title.setTypeface(null, Typeface.BOLD);
-        root.addView(title);
-        root.addView(text("إدارة المشتركين — بيانات محلية على الجهاز", 15, Color.WHITE));
-        nameInput = new EditText(this);
-        nameInput.setSingleLine(true); nameInput.setHint("اسم المشترك");
-        nameInput.setTextColor(Color.WHITE); nameInput.setHintTextColor(0xFFB7C1D1);
-        nameInput.setBackgroundTintList(android.content.res.ColorStateList.valueOf(gold));
-        root.addView(nameInput, new LinearLayout.LayoutParams(-1, -2));
-        Button add = new Button(this); add.setText("إضافة مشترك"); add.setTextColor(navy);
-        add.setBackgroundTintList(android.content.res.ColorStateList.valueOf(gold));
-        root.addView(add);
-        add.setOnClickListener(v -> {
-            String name = nameInput.getText().toString().trim();
-            if (name.isEmpty()) { nameInput.setError("اكتب اسم المشترك"); return; }
-            subscribers.put(name);
-            prefs.edit().putString("subscribers", subscribers.toString()).apply();
-            nameInput.setText(""); renderSubscribers();
-        });
-        root.addView(text("قائمة المشتركين", 20, gold));
-        list = new LinearLayout(this); list.setOrientation(LinearLayout.VERTICAL);
-        root.addView(list);
-        scroll.addView(root); setContentView(scroll);
-    }
-
-    private void renderSubscribers() {
-        if (list == null) return;
-        list.removeAllViews();
-        if (subscribers.length() == 0) {
-            list.addView(text("لا يوجد مشتركين بعد", 15, Color.LTGRAY));
-            return;
-        }
-        for (int i = 0; i < subscribers.length(); i++) {
-            final int index = i;
-            LinearLayout row = new LinearLayout(this);
-            row.setGravity(Gravity.CENTER_VERTICAL); row.setOrientation(LinearLayout.HORIZONTAL);
-            row.addView(text(subscribers.optString(i), 16, Color.WHITE),
-                new LinearLayout.LayoutParams(0, -2, 1));
-            Button delete = new Button(this); delete.setText("حذف");
-            delete.setOnClickListener(v -> {
-                JSONArray updated = new JSONArray();
-                for (int j=0; j<subscribers.length(); j++) if (j != index) updated.put(subscribers.opt(j));
-                subscribers = updated;
-                prefs.edit().putString("subscribers", subscribers.toString()).apply();
-                renderSubscribers();
-            });
-            row.addView(delete); list.addView(row);
-            View divider = new View(this); divider.setBackgroundColor(0xFF34425B);
-            list.addView(divider, new LinearLayout.LayoutParams(-1, 1));
-        }
+    private final int navy=Color.rgb(10,22,48), panel=Color.rgb(20,37,68), gold=Color.rgb(226,184,92), blue=Color.rgb(48,151,220);
+    private DB db; private LinearLayout root, body; private String section="home";
+    @Override public void onCreate(Bundle b){super.onCreate(b); getWindow().setStatusBarColor(navy);getWindow().setNavigationBarColor(navy);db=new DB(this);showHome();}
+    private TextView txt(String s,int z,int c){TextView t=new TextView(this);t.setText(s);t.setTextSize(z);t.setTextColor(c);t.setGravity(Gravity.CENTER_VERTICAL);t.setPadding(14,10,14,10);return t;}
+    private Button btn(String s){Button b=new Button(this);b.setText(s);b.setTextColor(navy);b.setAllCaps(false);b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(gold));return b;}
+    private void base(String title){ScrollView sc=new ScrollView(this);root=new LinearLayout(this);root.setOrientation(1);root.setPadding(16,14,16,24);root.setBackgroundColor(navy);root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);sc.addView(root);setContentView(sc);
+        TextView h=txt("◈  SPEED NET",25,gold);h.setTypeface(null,Typeface.BOLD);root.addView(h);root.addView(txt(title,19,Color.WHITE));
+        body=new LinearLayout(this);body.setOrientation(1);root.addView(body);}
+    private void action(String label,Runnable r){Button b=btn(label);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,7,0,7);body.addView(b,p);b.setOnClickListener(v->r.run());}
+    private void showHome(){section="home";base("إدارة النشاط والخدمات");int customers=db.count("customers"),jobs=db.count("jobs"),appointments=db.count("appointments"),income=db.sum("transactions","amount","kind='دخل'"),expense=db.sum("transactions","amount","kind='مصروف'");
+        TextView stats=txt("العملاء: "+customers+"     أوامر الشغل: "+jobs+"\nالمواعيد: "+appointments+"\nالإيرادات: "+income+" ج.م   المصروفات: "+expense+" ج.م\nصافي الحركة: "+(income-expense)+" ج.م",16,Color.WHITE);stats.setBackgroundColor(panel);body.addView(stats);
+        action("👥 العملاء",()->showList("customers"));action("🛠 الصيانة والتركيبات",()->showList("jobs"));action("📅 المواعيد والتذكيرات",()->showList("appointments"));action("👨‍🔧 الفنيون",()->showList("technicians"));action("📦 المخزون وقطع الغيار",()->showList("inventory"));action("💰 الإيرادات والمصروفات",()->showList("transactions"));action("🌐 الشبكة والراوترات",()->network());action("🔄 تحديث لوحة التحكم",()->showHome());
+        body.addView(txt("الخدمات: إنترنت وشبكات • كاميرات • دش وريسيفرات • شاشات • تمديد كابلات • صيانة عامة",14,0xFFD5DCE8));}
+    private String table(String key){switch(key){case "customers":return "customers";case "jobs":return "jobs";case "appointments":return "appointments";case "technicians":return "technicians";case "inventory":return "inventory";default:return "transactions";}}
+    private String title(String key){switch(key){case "customers":return "العملاء";case "jobs":return "طلبات الصيانة والتركيب";case "appointments":return "المواعيد والتذكيرات";case "technicians":return "الفنيون";case "inventory":return "المخزون";default:return "الحسابات والحركة المالية";}}
+    private void showList(String key){section=key;base(title(key));action("＋ إضافة جديد",()->addDialog(key));action("↻ تحديث القائمة",()->showList(key));action("⌂ الرئيسية",()->showHome());
+        Cursor c=db.list(table(key));if(c.getCount()==0)body.addView(txt("لا توجد سجلات حتى الآن",15,0xFFB7C1D1));
+        while(c.moveToNext()){String line=c.getString(1);if(key.equals("customers"))line+="\nهاتف: "+c.getString(2)+" • "+c.getString(3);
+            else if(key.equals("jobs"))line+="\nالعميل: "+c.getString(2)+" • الحالة: "+c.getString(5)+"\nالموعد: "+c.getString(4)+" • التكلفة: "+c.getString(6);
+            else if(key.equals("appointments"))line+="\n"+c.getString(2)+" • "+c.getString(3);
+            else if(key.equals("transactions"))line+="\n"+c.getString(2)+" • "+c.getString(3)+" ج.م • "+c.getString(4);
+            else if(key.equals("inventory"))line+="\nالكمية: "+c.getString(2)+" • سعر: "+c.getString(3);
+            else line+="\n"+c.getString(2);
+            final int id=c.getInt(0);LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setPadding(8,8,8,8);card.setBackgroundColor(panel);TextView t=txt(line,15,Color.WHITE);card.addView(t);Button del=btn("حذف السجل");del.setOnClickListener(v->new AlertDialog.Builder(this).setMessage("تأكيد حذف السجل؟").setNegativeButton("إلغاء",null).setPositiveButton("حذف",(d,w)->{db.delete(table(key),id);showList(key);}).show());card.addView(del);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,6,0,6);body.addView(card,p);}
+        c.close();}
+    private EditText field(LinearLayout box,String hint){EditText e=new EditText(this);e.setSingleLine(true);e.setHint(hint);e.setTextColor(Color.WHITE);e.setHintTextColor(0xFFB7C1D1);e.setBackgroundTintList(android.content.res.ColorStateList.valueOf(gold));box.addView(e);return e;}
+    private void addDialog(String key){LinearLayout box=new LinearLayout(this);box.setPadding(18,4,18,4);box.setOrientation(1);box.setBackgroundColor(navy);EditText a,b,c,d,e,f;
+        if(key.equals("customers")){a=field(box,"اسم العميل");b=field(box,"رقم الهاتف");c=field(box,"العنوان");}
+        else if(key.equals("jobs")){a=field(box,"نوع الخدمة / وصف العمل");b=field(box,"اسم العميل");c=field(box,"اسم الفني");d=field(box,"موعد الزيارة مثال 2026-12-10 17:00");e=field(box,"الحالة (جديد / محدد / جاري / مكتمل)");f=field(box,"التكلفة بالجنيه");}
+        else if(key.equals("appointments")){a=field(box,"عنوان التذكير أو الموعد");b=field(box,"التاريخ والوقت مثال 2026-12-10 17:00");c=field(box,"ملاحظات / رقم العميل");}
+        else if(key.equals("transactions")){a=field(box,"وصف العملية");b=field(box,"المبلغ بالجنيه");c=field(box,"النوع: دخل أو مصروف");}
+        else if(key.equals("inventory")){a=field(box,"اسم الصنف");b=field(box,"الكمية");c=field(box,"سعر الوحدة");}
+        else {a=field(box,"اسم الفني");b=field(box,"رقم الهاتف");c=field(box,"التخصص");}
+        new AlertDialog.Builder(this).setTitle("إضافة — "+title(key)).setView(box).setNegativeButton("إلغاء",null).setPositiveButton("حفظ",(dialog,w)->{
+            if(a.getText().toString().trim().isEmpty()){toast("اكتب الاسم أو الوصف أولاً");return;}
+            if(key.equals("customers"))db.addCustomer(a.getText().toString(),val(b),val(c));
+            else if(key.equals("jobs"))db.addJob(a.getText().toString(),val(b),val(c),val(d),empty(val(e),"جديد"),number(val(f)));
+            else if(key.equals("appointments"))db.addAppointment(a.getText().toString(),val(b),val(c));
+            else if(key.equals("transactions"))db.addTransaction(a.getText().toString(),number(val(b)),empty(val(c),"دخل"));
+            else if(key.equals("inventory"))db.addInventory(a.getText().toString(),number(val(b)),number(val(c)));
+            else db.addTechnician(a.getText().toString(),val(b),val(c));
+            showList(key);
+        }).show();}
+    private String val(EditText e){return e==null?"":e.getText().toString().trim();}
+    private String empty(String s,String d){return s.isEmpty()?d:s;}
+    private double number(String s){try{return Double.parseDouble(s);}catch(Exception ex){return 0;}}
+    private void network(){base("الشبكة والراوترات");body.addView(txt("قسم إعدادات الشبكة مخصص لربط آمن بخادم وسيط داخل الشبكة. لم يتم تفعيل أوامر MikroTik بعد، ولن نعرض حالة اتصال غير مختبرة.",15,Color.WHITE));action("إضافة بيانات جهاز للشبكة",()->new AlertDialog.Builder(this).setMessage("أضف جهاز الراوتر أو السيرفر من قسم الفنيين/الملاحظات مؤقتاً. الربط الفعلي يتطلب إعداد عنوان الخادم ومفتاح اتصال آمن واختبار RouterOS 6 أو 7.").setPositiveButton("حسنًا",null).show());action("⌂ الرئيسية",()->showHome());}
+    private void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
+    private class DB extends SQLiteOpenHelper{
+        DB(Context c){super(c,"speednet.db",null,1);}
+        public void onCreate(SQLiteDatabase d){d.execSQL("CREATE TABLE customers(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT,phone TEXT,address TEXT)");
+            d.execSQL("CREATE TABLE jobs(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT,customer TEXT,technician TEXT,visit TEXT,status TEXT,cost REAL)");
+            d.execSQL("CREATE TABLE appointments(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT,when_at TEXT,notes TEXT)");
+            d.execSQL("CREATE TABLE technicians(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT,phone TEXT,specialty TEXT)");
+            d.execSQL("CREATE TABLE inventory(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT,qty REAL,price REAL)");
+            d.execSQL("CREATE TABLE transactions(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT,amount REAL,kind TEXT,created TEXT)");}
+        public void onUpgrade(SQLiteDatabase d,int o,int n){}
+        void insert(String table,ContentValues v){getWritableDatabase().insert(table,null,v);}
+        void addCustomer(String n,String p,String a){ContentValues v=new ContentValues();v.put("name",n);v.put("phone",p);v.put("address",a);insert("customers",v);}
+        void addJob(String t,String c,String tech,String visit,String status,double cost){ContentValues v=new ContentValues();v.put("title",t);v.put("customer",c);v.put("technician",tech);v.put("visit",visit);v.put("status",status);v.put("cost",cost);insert("jobs",v);}
+        void addAppointment(String t,String w,String n){ContentValues v=new ContentValues();v.put("title",t);v.put("when_at",w);v.put("notes",n);insert("appointments",v);}
+        void addTechnician(String n,String p,String s){ContentValues v=new ContentValues();v.put("name",n);v.put("phone",p);v.put("specialty",s);insert("technicians",v);}
+        void addInventory(String n,double q,double p){ContentValues v=new ContentValues();v.put("name",n);v.put("qty",q);v.put("price",p);insert("inventory",v);}
+        void addTransaction(String t,double a,String k){ContentValues v=new ContentValues();v.put("title",t);v.put("amount",a);v.put("kind",k);v.put("created",new SimpleDateFormat("yyyy-MM-dd",Locale.US).format(new Date()));insert("transactions",v);}
+        Cursor list(String t){return getReadableDatabase().rawQuery("SELECT * FROM "+t+" ORDER BY id DESC",null);}
+        int count(String t){Cursor c=getReadableDatabase().rawQuery("SELECT COUNT(*) FROM "+t,null);c.moveToFirst();int n=c.getInt(0);c.close();return n;}
+        int sum(String t,String col,String where){Cursor c=getReadableDatabase().rawQuery("SELECT COALESCE(SUM("+col+"),0) FROM "+t+" WHERE "+where,null);c.moveToFirst();int n=(int)c.getDouble(0);c.close();return n;}
+        void delete(String t,int id){getWritableDatabase().delete(t,"id=?",new String[]{String.valueOf(id)});}
     }
 }
