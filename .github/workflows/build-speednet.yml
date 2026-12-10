@@ -219,7 +219,7 @@ jobs:
           printf '%s\n' \
             'Speed Net 2.3.9 — إصدار تجريبي موقّع' \
             '' \
-            '- Android versionCode 31 / versionName 2.3.9.' \
+            '- Android versionCode 32 / versionName 2.3.9.' \
             '- الحد الأدنى Android 6 (API 23) مع target SDK 35.' \
             '- يدعم اختبار اتصال MikroTik عبر API-SSL، مع مسار REST/HTTPS لأجهزة RouterOS 7 حسب إعداد الراوتر.' \
             '- الربط الحالي للقراءة فقط؛ لا يغيّر إعدادات الراوتر أو حسابات المشتركين.' \
