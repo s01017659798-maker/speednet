@@ -1,26 +1,23 @@
-# Speed Net
+# Speed Net — تطبيق واحد لإدارة الإنترنت والخدمات
 
-Arabic RTL native Android service-business management application for internet subscriptions, network work, maintenance, installations, technicians, appointments and accounting.
+تطبيق Android عربي RTL موحّد يجمع إدارة شبكة الإنترنت والمشتركين مع مركز خدمات الصيانة والتركيب والمتجر في تطبيق واحد. لا توجد تطبيقات منفصلة لـ Speed Net ومركز الخدمات.
 
-## Product sections
-See [docs/APP_SECTIONS.md](docs/APP_SECTIONS.md) for the full product map and delivery sequence.
+## الوحدات الرئيسية
+- إدارة العملاء والمشتركين وباقات الإنترنت والتجديد والتحصيل.
+- الشبكات وأجهزة MikroTik وSwitch وAccess Point، مع تجهيز تكامل آمن مع RouterOS 6/7 بعد الاختبار الفعلي.
+- مركز خدمات: كاميرات المراقبة، الدش والريسيفرات، الشاشات، الشبكات والراوترات، والتركيبات والصيانة.
+- طلبات العمل والحجوزات والمواعيد والتذكيرات والفنيون.
+- متجر منتجات مستقل داخل التطبيق: تصنيفات، بحث، تفاصيل المنتج، سلة طلبات، وإدارة المنتجات والأسعار والمخزون.
+- عروض الأسعار والفواتير والمدفوعات والمصروفات والتقارير.
+- صلاحيات المدير والموظفين والفنيين والنسخ الاحتياطي.
 
-Main areas: Dashboard, Customers, Internet Subscriptions, Maintenance & Installations (CCTV cameras, satellite dishes/receivers, screens, networks), Appointments & Reminders, Technicians, Work Orders & Quotes, Inventory, Invoices & Collections, Income & Expenses, Network Devices & MikroTik, Reports, Roles, Backup & Settings.
+## مبدأ التصميم
+تطبيق واحد وقاعدة بيانات موحّدة، مع أقسام مستقلة وظيفيًا وصلاحيات واضحة. العميل يمكنه طلب خدمة أو منتج من نفس التطبيق، والمدير يدير الاشتراكات والخدمات والمنتجات من لوحة واحدة. لا تُخلط بيانات سنتر الفردوس التعليمي بهذا المشروع.
 
-## Current implemented scope
-- Native Android application shell.
-- Navy and gold RTL interface.
-- Local subscriber list: add and delete.
-- Subscriber data persists locally on the device using SharedPreferences.
-- Minimum Android SDK: 23.
+## الحالة الحالية
+المستودع يحتوي على هيكل Android وواجهة عربية RTL وأساس إدارة محلية للمشتركين. وجود وصف أو خطة لوحدة لا يعني أنها مكتملة أو مختبرة. يجب مراجعة كل شاشة وربطها بقاعدة البيانات واختبارها على جهاز فعلي قبل اعتبارها جاهزة.
 
-## Build
-The GitHub Actions workflow at `.github/workflows/android-build.yml` is configured to build a debug APK and upload it as an artifact. A successful run and APK have not yet been verified.
+## البناء والاختبار
+GitHub Actions مهيأ لبناء APK تجريبي Debug. لا تعتبر أي APK إصدارًا نهائيًا قبل نجاح البناء، وتنزيل الناتج، والتثبيت والاختبار الفعلي. ربط MikroTik الفعلي والتوقيع النهائي يحتاجان إعدادًا واختبارًا مستقلين.
 
-## Not implemented or verified yet
-- Maintenance/installation work orders, appointment notifications, technician assignment and inventory.
-- Invoices, full accounting, backup/restore and production authentication.
-- MikroTik API connection and RouterOS v6/v7 compatibility or PC bridge service.
-- Release signing and physical-device testing.
-
-Do not treat this starter build as a production release.
+راجع [خريطة الأقسام والتنفيذ](docs/APP_SECTIONS.md).
