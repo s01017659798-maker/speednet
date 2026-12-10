@@ -218,6 +218,103 @@ jobs:
                   html=html.replace('</body>', service_panel+'\n</body>', 1)
               p.write_text(html,encoding='utf-8')
           PY
+          python - <<'PY'
+          from pathlib import Path
+          commerce_panel = r"""
+          <!-- SPEEDNET_COMMERCE_DESK_START -->
+          <section class="card" id="snCommerceDesk" dir="rtl">
+            <h2>متجر المنتجات والطلبات</h2>
+            <p class="small">تصفح المنتجات، أضف ما تريده إلى السلة، ثم سجّل طلب العميل. الطلبات محفوظة محليًا على هذا الجهاز.</p>
+            <input id="snStoreSearch" placeholder="ابحث عن منتج أو قسم">
+            <div id="snStoreGrid" class="grid"></div>
+            <div class="divider"></div>
+            <h3>سلة المشتريات</h3><div id="snCartList"></div>
+            <button class="btn gold block" id="snCheckout">تأكيد الطلب</button>
+            <div class="divider"></div>
+            <h3>طلبات المتجر</h3><div id="snOrdersList"></div>
+            <div class="divider"></div>
+            <h2>الفواتير والتحصيلات</h2>
+            <form id="snInvoiceForm">
+              <div class="field"><label for="snInvCustomer">اسم العميل</label><input id="snInvCustomer" required></div>
+              <div class="field"><label for="snInvDesc">وصف الفاتورة</label><input id="snInvDesc" required placeholder="اشتراك / صيانة / تركيب / منتجات"></div>
+              <div class="grid">
+                <div class="field"><label for="snInvTotal">إجمالي الفاتورة (ج.م)</label><input id="snInvTotal" type="number" min="0.01" step="0.01" required></div>
+                <div class="field"><label for="snInvPaid">المدفوع الآن (ج.م)</label><input id="snInvPaid" type="number" min="0" step="0.01" value="0"></div>
+              </div>
+              <button class="btn block" type="submit">حفظ الفاتورة</button>
+            </form>
+            <div id="snInvoiceList"></div>
+            <button class="btn gray block" id="snExportCommerce">تصدير المتجر والفواتير والطلبات</button>
+          </section>
+          <script>
+          (() => {
+            const KEYS={products:'speednet_products',orders:'speednet_store_orders_v1',invoices:'speednet_invoices_v1',payments:'speednet_payments',customers:'speednet_customers'};
+            const $=id=>document.getElementById(id);
+            const read=(k,d=[])=>{try{const v=JSON.parse(localStorage.getItem(k)||'null');return v??d}catch(_){return d}};
+            const write=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+            const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+            const money=n=>(Number(n)||0).toLocaleString('ar-EG',{maximumFractionDigits:2})+' ج.م';
+            const defaults=[{id:'p1',name:'كابل إنترنت - بالمتر',price:15},{id:'p2',name:'كابل دش - بالمتر',price:12},{id:'p3',name:'ريسيفر',price:450},{id:'p4',name:'كاميرا مراقبة',price:850}];
+            let cart=[];
+            const products=()=>read(KEYS.products,defaults);
+            const renderStore=()=>{
+              const q=$('snStoreSearch').value.trim().toLowerCase();
+              const rows=products().filter(p=>[p.name,p.category,p.details].join(' ').toLowerCase().includes(q));
+              $('snStoreGrid').innerHTML=rows.length?rows.map(p=>'<article class="item"><b>'+esc(p.name)+'</b><div class="small">'+esc(p.category||'منتجات وخدمات')+'</div><div class="price">'+money(p.price)+'</div><button class="btn" data-sn-add="'+esc(p.id)+'">＋ أضف للسلة</button></article>').join(''):'<div class="empty">لا توجد منتجات مطابقة. أضف منتجات من قسم المبيعات.</div>';
+            };
+            const renderCart=()=>{
+              $('snCartList').innerHTML=cart.length?cart.map(x=>'<div class="listrow"><div class="details"><b>'+esc(x.name)+'</b><div class="small">'+money(x.price)+' × '+x.qty+' = '+money(x.price*x.qty)+'</div></div><div><button class="btn gray" data-sn-sub="'+esc(x.id)+'">−</button> '+x.qty+' <button class="btn gray" data-sn-plus="'+esc(x.id)+'">＋</button></div></div>').join('')+'<b>الإجمالي: '+money(cart.reduce((s,x)=>s+x.price*x.qty,0))+'</b>':'<div class="empty">السلة فارغة.</div>';
+            };
+            $('snStoreSearch').addEventListener('input',renderStore);
+            $('snStoreGrid').addEventListener('click',e=>{const b=e.target.closest('[data-sn-add]');if(!b)return;const p=products().find(x=>String(x.id)===b.dataset.snAdd);if(!p)return;const item=cart.find(x=>String(x.id)===String(p.id));if(item)item.qty++;else cart.push({id:p.id,name:p.name,price:Number(p.price)||0,qty:1});renderCart();});
+            $('snCartList').addEventListener('click',e=>{const plus=e.target.closest('[data-sn-plus]'),sub=e.target.closest('[data-sn-sub]');if(!plus&&!sub)return;const id=(plus||sub).dataset.snPlus||(plus||sub).dataset.snSub;const item=cart.find(x=>String(x.id)===id);if(!item)return;if(plus)item.qty++;else item.qty--;cart=cart.filter(x=>x.qty>0);renderCart();});
+            $('snCheckout').addEventListener('click',()=>{
+              if(!cart.length){alert('أضف منتجًا واحدًا على الأقل إلى السلة.');return;}
+              const customer=prompt('اسم العميل');if(!customer?.trim())return;
+              const phone=prompt('رقم الهاتف')||'';
+              const items=cart.map(x=>({...x})),total=items.reduce((s,x)=>s+x.price*x.qty,0);
+              const orders=read(KEYS.orders,[]);orders.unshift({id:'ord'+Date.now(),customer:customer.trim(),phone,items,total,status:'جديد',createdAt:new Date().toISOString()});write(KEYS.orders,orders);
+              cart=[];renderCart();renderOrders();alert('تم حفظ الطلب بإجمالي '+money(total));
+            });
+            const renderOrders=()=>{
+              const rows=read(KEYS.orders,[]);
+              $('snOrdersList').innerHTML=rows.length?rows.map(o=>'<article class="item"><b>طلب '+esc(o.id)+' — '+esc(o.customer)+'</b><div class="small">'+esc(o.phone)+' · '+new Date(o.createdAt).toLocaleString('ar-EG')+'</div><div class="small">'+(o.items||[]).map(x=>esc(x.name)+' × '+x.qty).join('، ')+'</div><b>'+money(o.total)+'</b> <span class="badge">'+esc(o.status)+'</span></article>').join(''):'<div class="empty">لا توجد طلبات مسجلة.</div>';
+            };
+            const customerId=name=>{const c=read(KEYS.customers,[]).find(x=>String(x.name||'').trim().toLowerCase()===name.trim().toLowerCase());return c?.id||'';};
+            const renderInvoices=()=>{
+              const rows=read(KEYS.invoices,[]);
+              $('snInvoiceList').innerHTML=rows.length?rows.map(i=>{const rem=Math.max(0,Number(i.total)-Number(i.paid));return '<article class="item"><b>فاتورة '+esc(i.id)+' — '+esc(i.customer)+'</b><div class="small">'+esc(i.description)+' · '+esc(i.createdAt)+'</div><div>الإجمالي: '+money(i.total)+' · المدفوع: '+money(i.paid)+' · المتبقي: <b>'+money(rem)+'</b></div><span class="badge">'+(rem<=0?'مدفوعة':Number(i.paid)>0?'مدفوعة جزئيًا':'غير مدفوعة')+'</span>'+(rem>0?'<button class="btn green" data-sn-collect="'+esc(i.id)+'">＋ تسجيل دفعة</button>':'')+'</article>';}).join(''):'<div class="empty">لا توجد فواتير حتى الآن.</div>';
+            };
+            $('snInvoiceForm').addEventListener('submit',e=>{
+              e.preventDefault();const customer=$('snInvCustomer').value.trim(),description=$('snInvDesc').value.trim(),total=Number($('snInvTotal').value),paid=Number($('snInvPaid').value||0);
+              if(!customer||!description||!Number.isFinite(total)||total<=0||!Number.isFinite(paid)||paid<0||paid>total){alert('راجع بيانات الفاتورة والمبالغ.');return;}
+              const id='inv'+Date.now(),invoices=read(KEYS.invoices,[]);invoices.unshift({id,customer,customerId:customerId(customer),description,total,paid,createdAt:new Date().toLocaleString('ar-EG')});write(KEYS.invoices,invoices);
+              if(paid>0){const payments=read(KEYS.payments,[]);payments.push({id:'pay'+Date.now(),customerId:customerId(customer),amount:paid,date:new Date().toISOString().slice(0,10),note:'تحصيل فاتورة '+id,invoiceId:id});write(KEYS.payments,payments);}
+              e.target.reset();$('snInvPaid').value='0';renderInvoices();alert('تم حفظ الفاتورة وتسجيل المبلغ المدفوع.');
+            });
+            $('snInvoiceList').addEventListener('click',e=>{
+              const b=e.target.closest('[data-sn-collect]');if(!b)return;const invoices=read(KEYS.invoices,[]),inv=invoices.find(x=>x.id===b.dataset.snCollect);if(!inv)return;
+              const remaining=Number(inv.total)-Number(inv.paid);const amount=Number(prompt('المتبقي '+money(remaining)+' — اكتب قيمة الدفعة',remaining));
+              if(!Number.isFinite(amount)||amount<=0||amount>remaining){alert('قيمة الدفعة غير صحيحة أو أكبر من المتبقي.');return;}
+              inv.paid=Number(inv.paid)+amount;write(KEYS.invoices,invoices);
+              const payments=read(KEYS.payments,[]);payments.push({id:'pay'+Date.now(),customerId:inv.customerId||'',amount,date:new Date().toISOString().slice(0,10),note:'تحصيل فاتورة '+inv.id,invoiceId:inv.id});write(KEYS.payments,payments);renderInvoices();
+            });
+            $('snExportCommerce').addEventListener('click',()=>{
+              const data={app:'Speed Net',version:'2.3.9',exportedAt:new Date().toISOString(),products:products(),orders:read(KEYS.orders,[]),invoices:read(KEYS.invoices,[]),payments:read(KEYS.payments,[])};
+              const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='speednet-commerce-backup.json';a.click();URL.revokeObjectURL(url);
+            });
+            renderStore();renderCart();renderOrders();renderInvoices();
+          })();
+          </script>
+          <!-- SPEEDNET_COMMERCE_DESK_END -->
+          """
+          for name in ('web/index.html','android/app/src/main/assets/index.html'):
+              p=Path('speednet-src')/name
+              html=p.read_text(encoding='utf-8')
+              if 'SPEEDNET_COMMERCE_DESK_START' not in html:
+                  html=html.replace('</body>', commerce_panel+'\n</body>', 1)
+              p.write_text(html,encoding='utf-8')
+          PY
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
