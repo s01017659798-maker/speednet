@@ -49,7 +49,7 @@ public class MainActivity extends Activity {
             else line+="\n"+c.getString(2);
             final int id=c.getInt(0);LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setPadding(8,8,8,8);card.setBackgroundColor(panel);TextView t=txt(line,15,Color.WHITE);card.addView(t);
             Button edit=btn("تعديل السجل");edit.setOnClickListener(v->editDialog(key,id));card.addView(edit);
-            Button del=btn("حذف السجل");del.setOnClickListener(v->new AlertDialog.Builder(this).setMessage("تأكيد حذف السجل؟").setNegativeButton("إلغاء",null).setPositiveButton("حذف",(d,w)->{db.delete(table(key),id);showList(key);}).show());card.addView(del);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,6,0,6);body.addView(card,p);}
+            Button del=btn(key.equals("store_orders")?"إلغاء الطلب وإرجاع المخزون":"حذف السجل");del.setOnClickListener(v->new AlertDialog.Builder(this).setMessage("تأكيد حذف السجل؟").setNegativeButton("إلغاء",null).setPositiveButton("حذف",(d,w)->{db.delete(table(key),id);showList(key);}).show());card.addView(del);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,6,0,6);body.addView(card,p);}
         c.close();}
     private EditText field(LinearLayout box,String hint){EditText e=new EditText(this);e.setSingleLine(true);e.setHint(hint);e.setTextColor(Color.WHITE);e.setHintTextColor(0xFFB7C1D1);e.setBackgroundTintList(android.content.res.ColorStateList.valueOf(gold));box.addView(e);return e;}
     private void addDialog(String key){LinearLayout box=new LinearLayout(this);box.setPadding(18,4,18,4);box.setOrientation(1);box.setBackgroundColor(navy);EditText a=null,b=null,c=null,d=null,e=null,f=null;
@@ -79,6 +79,7 @@ public class MainActivity extends Activity {
             showList(key);
         }).show();}
     private void editDialog(String key,int id){
+        if(key.equals("store_orders")){new AlertDialog.Builder(this).setMessage("تعديل تفاصيل الطلب بعد خصم المخزون قد يسبب اختلافًا في الحسابات. لإلغاء الطلب استخدم زر إلغاء الطلب وإرجاع المخزون.").setPositiveButton("حسنًا",null).show();return;}
         Cursor row=db.get(table(key),id);if(!row.moveToFirst()){row.close();return;}
         LinearLayout box=new LinearLayout(this);box.setPadding(18,4,18,4);box.setOrientation(1);box.setBackgroundColor(navy);
         EditText[] inputs;
@@ -199,6 +200,22 @@ public class MainActivity extends Activity {
         }
         int count(String t){Cursor c=getReadableDatabase().rawQuery("SELECT COUNT(*) FROM "+t,null);c.moveToFirst();int n=c.getInt(0);c.close();return n;}
         int sum(String t,String col,String where){Cursor c=getReadableDatabase().rawQuery("SELECT COALESCE(SUM("+col+"),0) FROM "+t+" WHERE "+where,null);c.moveToFirst();int n=(int)c.getDouble(0);c.close();return n;}
-        void delete(String t,int id){getWritableDatabase().delete(t,"id=?",new String[]{String.valueOf(id)});}
+        void delete(String t,int id){
+            SQLiteDatabase d=getWritableDatabase();
+            if(!"store_orders".equals(t)){d.delete(t,"id=?",new String[]{String.valueOf(id)});return;}
+            d.beginTransaction();
+            try{
+                Cursor order=d.rawQuery("SELECT product,qty,status FROM store_orders WHERE id=?",new String[]{String.valueOf(id)});
+                if(!order.moveToFirst()){order.close();d.setTransactionSuccessful();return;}
+                String product=order.getString(0);double qty=order.getDouble(1);String status=order.getString(2);order.close();
+                if(!"ملغي".equals(status)){
+                    d.execSQL("UPDATE products SET qty=qty+? WHERE id=(SELECT id FROM products WHERE name=? COLLATE NOCASE ORDER BY id DESC LIMIT 1)",new Object[]{qty,product});
+                    d.delete("transactions","title LIKE ?",new String[]{"%طلب رقم "+id});
+                    ContentValues cancelled=new ContentValues();cancelled.put("status","ملغي");
+                    d.update("store_orders",cancelled,"id=?",new String[]{String.valueOf(id)});
+                }
+                d.setTransactionSuccessful();
+            }finally{d.endTransaction();}
+        }
     }
 }
