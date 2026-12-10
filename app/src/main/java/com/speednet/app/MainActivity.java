@@ -1,6 +1,8 @@
 package com.speednet.app;
 
-import android.app.*;\nimport android.Manifest;\nimport android.content.pm.PackageManager;\nimport android.net.Uri;\nimport java.util.Calendar;
+import android.app.*;
+import android.Manifest;
+import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.graphics.Color;
 import android.graphics.Typeface;
