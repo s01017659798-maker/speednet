@@ -148,6 +148,75 @@ jobs:
               if 'SPEEDNET_OPTIONAL_FAULTS_START' not in html:
                   html=html.replace('</body>', panel+'\\n</body>', 1)
               p.write_text(html,encoding='utf-8')
+          service_panel = r"""
+          <!-- SPEEDNET_SERVICE_DESK_START -->
+          <section class="card" id="snServiceDesk" dir="rtl" style="margin:18px auto;max-width:900px">
+            <h2>أوامر الشغل والصيانة والتركيبات</h2>
+            <p class="small">إدارة طلبات الإنترنت والشبكات والكاميرات والدش والريسيفر والشاشات وتمديد الكابلات.</p>
+            <form id="snJobForm">
+              <div class="grid">
+                <div class="field"><label for="snJobType">نوع الخدمة</label><select id="snJobType" required><option value="إنترنت وشبكات">إنترنت وشبكات</option><option value="كاميرات مراقبة">كاميرات مراقبة</option><option value="دش وريسيفر">دش وريسيفر</option><option value="تركيب شاشات">تركيب شاشات</option><option value="تمديد كابلات">تمديد كابلات</option><option value="راوتر أو Access Point">راوتر أو Access Point</option><option value="صيانة أخرى">صيانة أخرى</option></select></div>
+                <div class="field"><label for="snJobStatus">حالة الطلب</label><select id="snJobStatus"><option>جديد</option><option>تم تحديد موعد</option><option>قيد التنفيذ</option><option>مؤجل</option><option>مكتمل</option><option>ملغي</option></select></div>
+              </div>
+              <div class="grid">
+                <div class="field"><label for="snJobCustomer">اسم العميل</label><input id="snJobCustomer" required placeholder="اسم العميل"></div>
+                <div class="field"><label for="snJobPhone">رقم الهاتف</label><input id="snJobPhone" type="tel" placeholder="رقم التواصل"></div>
+              </div>
+              <div class="field"><label for="snJobAddress">العنوان</label><input id="snJobAddress" placeholder="عنوان الزيارة"></div>
+              <div class="field"><label for="snJobDetails">تفاصيل الخدمة أو العطل</label><textarea id="snJobDetails" rows="2" placeholder="اكتب المطلوب أو وصف العطل"></textarea></div>
+              <div class="grid">
+                <div class="field"><label for="snJobTech">الفني المسؤول</label><input id="snJobTech" placeholder="اسم الفني"></div>
+                <div class="field"><label for="snJobDate">موعد الزيارة</label><input id="snJobDate" type="datetime-local"></div>
+                <div class="field"><label for="snJobCost">التكلفة المتوقعة (ج.م)</label><input id="snJobCost" type="number" min="0" step="0.01" placeholder="0"></div>
+              </div>
+              <button class="btn gold block" type="submit">حفظ أمر الشغل</button>
+            </form>
+            <div class="divider"></div>
+            <input id="snJobSearch" placeholder="بحث في أوامر الشغل بالعميل أو الهاتف أو الخدمة">
+            <div id="snJobList" aria-live="polite"></div>
+            <div class="divider"></div>
+            <h3>سجل الفنيين</h3>
+            <form id="snTechForm"><div class="grid"><div class="field"><label for="snTechName">اسم الفني</label><input id="snTechName" required></div><div class="field"><label for="snTechPhone">الهاتف</label><input id="snTechPhone" type="tel"></div><div class="field"><label for="snTechSkill">التخصص</label><input id="snTechSkill" placeholder="شبكات / كاميرات / دش"></div></div><button class="btn" type="submit">إضافة فني</button></form>
+            <div id="snTechList"></div>
+            <div class="divider"></div>
+            <h3>مخزون وقطع غيار</h3>
+            <form id="snStockForm"><div class="grid"><div class="field"><label for="snStockName">اسم الصنف</label><input id="snStockName" required></div><div class="field"><label for="snStockQty">الكمية</label><input id="snStockQty" type="number" min="0" step="0.01" value="1"></div><div class="field"><label for="snStockPrice">سعر الوحدة (ج.م)</label><input id="snStockPrice" type="number" min="0" step="0.01" value="0"></div></div><button class="btn" type="submit">إضافة للمخزون</button></form>
+            <div id="snStockList"></div>
+          </section>
+          <script>
+          (() => {
+            const keys={jobs:'speednet_service_jobs_v1',techs:'speednet_technicians_v1',stock:'speednet_inventory_v1'};
+            const $=id=>document.getElementById(id);
+            const read=k=>{try{const x=JSON.parse(localStorage.getItem(keys[k])||'[]');return Array.isArray(x)?x:[]}catch(_){return []}};
+            const write=(k,v)=>localStorage.setItem(keys[k],JSON.stringify(v));
+            const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+            let jobs=read('jobs'),techs=read('techs'),stock=read('stock');
+            const renderJobs=()=>{
+              const q=$('snJobSearch').value.trim().toLowerCase();
+              const rows=jobs.filter(j=>[j.type,j.customer,j.phone,j.address,j.details,j.tech,j.status].join(' ').toLowerCase().includes(q));
+              $('snJobList').innerHTML=rows.length?rows.map(j=>'<article class="listrow"><div class="details"><b>'+esc(j.type)+' — '+esc(j.customer)+'</b><div class="small">'+esc(j.phone)+' · '+esc(j.address)+'</div><div class="small">'+esc(j.details)+'</div><div class="small">الفني: '+(esc(j.tech)||'غير محدد')+' · الموعد: '+(esc(j.date)||'غير محدد')+' · التكلفة: '+esc(j.cost)+' ج.م</div><label class="small">الحالة <select data-job-status="'+esc(j.id)+'">'+['جديد','تم تحديد موعد','قيد التنفيذ','مؤجل','مكتمل','ملغي'].map(s=>'<option '+(s===j.status?'selected':'')+'>'+s+'</option>').join('')+'</select></label></div><button class="btn red" type="button" data-job-delete="'+esc(j.id)+'">حذف</button></article>').join(''):'<p class="small">لا توجد أوامر شغل مطابقة.</p>';
+            };
+            const renderTechs=()=>{$('snTechList').innerHTML=techs.length?techs.map(t=>'<div class="listrow"><div class="details"><b>'+esc(t.name)+'</b><div class="small">'+esc(t.phone)+' · '+esc(t.skill)+'</div></div><button class="btn red" data-tech-delete="'+esc(t.id)+'">حذف</button></div>').join(''):'<p class="small">لم تتم إضافة فنيين.</p>';};
+            const renderStock=()=>{$('snStockList').innerHTML=stock.length?stock.map(x=>'<div class="listrow"><div class="details"><b>'+esc(x.name)+'</b><div class="small">الكمية: '+esc(x.qty)+' · سعر الوحدة: '+esc(x.price)+' ج.م</div></div><button class="btn red" data-stock-delete="'+esc(x.id)+'">حذف</button></div>').join(''):'<p class="small">المخزون فارغ.</p>';};
+            $('snJobForm').addEventListener('submit',e=>{e.preventDefault();const customer=$('snJobCustomer').value.trim();if(!customer)return;jobs.unshift({id:'job'+Date.now(),type:$('snJobType').value,status:$('snJobStatus').value,customer,phone:$('snJobPhone').value.trim(),address:$('snJobAddress').value.trim(),details:$('snJobDetails').value.trim(),tech:$('snJobTech').value.trim(),date:$('snJobDate').value,cost:Number($('snJobCost').value||0),createdAt:new Date().toISOString()});write('jobs',jobs);e.target.reset();renderJobs();});
+            $('snJobSearch').addEventListener('input',renderJobs);
+            $('snJobList').addEventListener('change',e=>{const id=e.target.dataset.jobStatus;if(!id)return;const j=jobs.find(x=>x.id===id);if(j){j.status=e.target.value;write('jobs',jobs);renderJobs();}});
+            $('snJobList').addEventListener('click',e=>{const b=e.target.closest('[data-job-delete]');if(!b)return;jobs=jobs.filter(x=>x.id!==b.dataset.jobDelete);write('jobs',jobs);renderJobs();});
+            $('snTechForm').addEventListener('submit',e=>{e.preventDefault();const name=$('snTechName').value.trim();if(!name)return;techs.unshift({id:'tech'+Date.now(),name,phone:$('snTechPhone').value.trim(),skill:$('snTechSkill').value.trim()});write('techs',techs);e.target.reset();renderTechs();});
+            $('snTechList').addEventListener('click',e=>{const b=e.target.closest('[data-tech-delete]');if(!b)return;techs=techs.filter(x=>x.id!==b.dataset.techDelete);write('techs',techs);renderTechs();});
+            $('snStockForm').addEventListener('submit',e=>{e.preventDefault();const name=$('snStockName').value.trim();if(!name)return;stock.unshift({id:'stock'+Date.now(),name,qty:Number($('snStockQty').value||0),price:Number($('snStockPrice').value||0)});write('stock',stock);e.target.reset();renderStock();});
+            $('snStockList').addEventListener('click',e=>{const b=e.target.closest('[data-stock-delete]');if(!b)return;stock=stock.filter(x=>x.id!==b.dataset.stockDelete);write('stock',stock);renderStock();});
+            renderJobs();renderTechs();renderStock();
+          })();
+          </script>
+          <!-- SPEEDNET_SERVICE_DESK_END -->
+          """
+          for name in ('web/index.html','android/app/src/main/assets/index.html'):
+              p=Path('speednet-src')/name
+              html=p.read_text(encoding='utf-8')
+              if 'SPEEDNET_SERVICE_DESK_START' not in html:
+                  html=html.replace('</body>', service_panel+'\\n</body>', 1)
+              p.write_text(html,encoding='utf-8')
           PY
       - uses: actions/setup-python@v5
         with:
