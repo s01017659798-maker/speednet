@@ -27,10 +27,7 @@ public class MainActivity extends Activity {
         body=new LinearLayout(this);body.setOrientation(1);root.addView(body);}
     private void action(String label,Runnable r){Button b=btn(label);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,7,0,7);body.addView(b,p);b.setOnClickListener(v->r.run());}
     private void showHome(){section="home";base("إدارة النشاط والخدمات");int customers=db.count("customers"),jobs=db.count("jobs"),appointments=db.count("appointments"),income=db.sum("transactions","amount","kind='دخل'"),expense=db.sum("transactions","amount","kind='مصروف'");
-        TextView stats=txt("العملاء: "+customers+"     أوامر الشغل: "+jobs+"
-المواعيد: "+appointments+"
-الإيرادات: "+income+" ج.م   المصروفات: "+expense+" ج.م
-صافي الحركة: "+(income-expense)+" ج.م",16,Color.WHITE);stats.setBackgroundColor(panel);body.addView(stats);
+        TextView stats=txt("العملاء: "+customers+"     أوامر الشغل: "+jobs+"\nالمواعيد: "+appointments+"\nالإيرادات: "+income+" ج.م   المصروفات: "+expense+" ج.م\nصافي الحركة: "+(income-expense)+" ج.م",16,Color.WHITE);stats.setBackgroundColor(panel);body.addView(stats);
         action("👥 العملاء",()->showList("customers"));action("🌐 اشتراكات الإنترنت",()->showList("subscriptions"));action("🛠 الصيانة والتركيبات",()->showList("jobs"));action("📅 المواعيد والتذكيرات",()->showList("appointments"));action("👨‍🔧 الفنيون",()->showList("technicians"));action("📦 المخزون وقطع الغيار",()->showList("inventory"));action("💰 الإيرادات والمصروفات",()->showList("transactions"));action("🌐 الشبكة والراوترات",()->network());action("🔄 تحديث لوحة التحكم",()->showHome());
         body.addView(txt("الخدمات: إنترنت وشبكات • كاميرات • دش وريسيفرات • شاشات • تمديد كابلات • صيانة عامة",14,0xFFD5DCE8));}
     private String table(String key){switch(key){case "customers":return "customers";case "subscriptions":return "subscriptions";case "jobs":return "jobs";case "appointments":return "appointments";case "technicians":return "technicians";case "inventory":return "inventory";default:return "transactions";}}
@@ -41,22 +38,12 @@ public class MainActivity extends Activity {
         action("بحث",()->showList(key,search.getText().toString().trim()));
         action("＋ إضافة جديد",()->addDialog(key));action("↻ تحديث القائمة",()->showList(key));action("⌂ الرئيسية",()->showHome());
         Cursor c=db.searchList(table(key),query);if(c.getCount()==0)body.addView(txt(query.isEmpty()?"لا توجد سجلات حتى الآن":"لا توجد نتائج مطابقة للبحث",15,0xFFB7C1D1));
-        while(c.moveToNext()){String line=c.getString(1);if(key.equals("customers"))line+="
-هاتف: "+c.getString(2)+" • "+c.getString(3);
-            else if(key.equals("subscriptions"))line+="
-الباقة: "+c.getString(2)+" • السرعة: "+c.getString(3)+"
-من: "+c.getString(4)+" إلى: "+c.getString(5)+" • "+c.getString(7);
-            else if(key.equals("jobs"))line+="
-العميل: "+c.getString(2)+" • الحالة: "+c.getString(5)+"
-الموعد: "+c.getString(4)+" • التكلفة: "+c.getString(6);
-            else if(key.equals("appointments"))line+="
-"+c.getString(2)+" • "+c.getString(3);
-            else if(key.equals("transactions"))line+="
-"+c.getString(2)+" • "+c.getString(3)+" ج.م • "+c.getString(4);
-            else if(key.equals("inventory"))line+="
-الكمية: "+c.getString(2)+" • سعر: "+c.getString(3);
-            else line+="
-"+c.getString(2);
+        while(c.moveToNext()){String line=c.getString(1);if(key.equals("customers"))line+="\nهاتف: "+c.getString(2)+" • "+c.getString(3);\n            else if(key.equals("subscriptions"))line+="\nالباقة: "+c.getString(2)+" • السرعة: "+c.getString(3)+"\nمن: "+c.getString(4)+" إلى: "+c.getString(5)+" • "+c.getString(7);
+            else if(key.equals("jobs"))line+="\nالعميل: "+c.getString(2)+" • الحالة: "+c.getString(5)+"\nالموعد: "+c.getString(4)+" • التكلفة: "+c.getString(6);
+            else if(key.equals("appointments"))line+="\n"+c.getString(2)+" • "+c.getString(3);
+            else if(key.equals("transactions"))line+="\n"+c.getString(2)+" • "+c.getString(3)+" ج.م • "+c.getString(4);
+            else if(key.equals("inventory"))line+="\nالكمية: "+c.getString(2)+" • سعر: "+c.getString(3);
+            else line+="\n"+c.getString(2);
             final int id=c.getInt(0);LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setPadding(8,8,8,8);card.setBackgroundColor(panel);TextView t=txt(line,15,Color.WHITE);card.addView(t);
             Button edit=btn("تعديل السجل");edit.setOnClickListener(v->editDialog(key,id));card.addView(edit);
             Button del=btn("حذف السجل");del.setOnClickListener(v->new AlertDialog.Builder(this).setMessage("تأكيد حذف السجل؟").setNegativeButton("إلغاء",null).setPositiveButton("حذف",(d,w)->{db.delete(table(key),id);showList(key);}).show());card.addView(del);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,6,0,6);body.addView(card,p);}
@@ -64,8 +51,7 @@ public class MainActivity extends Activity {
     private EditText field(LinearLayout box,String hint){EditText e=new EditText(this);e.setSingleLine(true);e.setHint(hint);e.setTextColor(Color.WHITE);e.setHintTextColor(0xFFB7C1D1);e.setBackgroundTintList(android.content.res.ColorStateList.valueOf(gold));box.addView(e);return e;}
     private void addDialog(String key){LinearLayout box=new LinearLayout(this);box.setPadding(18,4,18,4);box.setOrientation(1);box.setBackgroundColor(navy);EditText a=null,b=null,c=null,d=null,e=null,f=null;
         if(key.equals("customers")){a=field(box,"اسم العميل");b=field(box,"رقم الهاتف");c=field(box,"العنوان");}
-        else if(key.equals("subscriptions")){a=field(box,"اسم العميل");b=field(box,"اسم الباقة");c=field(box,"السرعة");d=field(box,"تاريخ البداية YYYY-MM-DD");e=field(box,"تاريخ الانتهاء YYYY-MM-DD");f=field(box,"السعر بالجنيه");}
-        else if(key.equals("jobs")){a=field(box,"نوع الخدمة / وصف العمل");b=field(box,"اسم العميل");c=field(box,"اسم الفني");d=field(box,"موعد الزيارة مثال 2026-12-10 17:00");e=field(box,"الحالة (جديد / محدد / جاري / مكتمل)");f=field(box,"التكلفة بالجنيه");}
+        else if(key.equals("subscriptions")){a=field(box,"اسم العميل");b=field(box,"اسم الباقة");c=field(box,"السرعة");d=field(box,"تاريخ البداية YYYY-MM-DD");e=field(box,"تاريخ الانتهاء YYYY-MM-DD");f=field(box,"السعر بالجنيه");}\n        else if(key.equals("jobs")){a=field(box,"نوع الخدمة / وصف العمل");b=field(box,"اسم العميل");c=field(box,"اسم الفني");d=field(box,"موعد الزيارة مثال 2026-12-10 17:00");e=field(box,"الحالة (جديد / محدد / جاري / مكتمل)");f=field(box,"التكلفة بالجنيه");}
         else if(key.equals("appointments")){a=field(box,"عنوان التذكير أو الموعد");b=field(box,"التاريخ والوقت مثال 2026-12-10 17:00");c=field(box,"ملاحظات / رقم العميل");}
         else if(key.equals("transactions")){a=field(box,"وصف العملية");b=field(box,"المبلغ بالجنيه");c=field(box,"النوع: دخل أو مصروف");}
         else if(key.equals("inventory")){a=field(box,"اسم الصنف");b=field(box,"الكمية");c=field(box,"سعر الوحدة");}
@@ -73,8 +59,7 @@ public class MainActivity extends Activity {
         final EditText fa=a, fb=b, fc=c, fd=d, fe=e, ff=f;
         new AlertDialog.Builder(this).setTitle("إضافة — "+title(key)).setView(box).setNegativeButton("إلغاء",null).setPositiveButton("حفظ",(dialog,w)->{
             if(fa.getText().toString().trim().isEmpty()){toast("اكتب الاسم أو الوصف أولاً");return;}
-            if(key.equals("customers"))db.addCustomer(fa.getText().toString(),val(fb),val(fc));
-            else if(key.equals("subscriptions"))db.addSubscription(val(fa),val(fb),val(fc),val(fd),val(fe),number(val(ff)));
+            if(key.equals("customers"))db.addCustomer(fa.getText().toString(),val(fb),val(fc));\n            else if(key.equals("subscriptions"))db.addSubscription(val(fa),val(fb),val(fc),val(fd),val(fe),number(val(ff)));
             else if(key.equals("jobs"))db.addJob(fa.getText().toString(),val(fb),val(fc),val(fd),empty(val(fe),"جديد"),number(val(ff)));
             else if(key.equals("appointments")){db.addAppointment(fa.getText().toString(),val(fb),val(fc));scheduleReminder(fa.getText().toString(),val(fb),val(fc));}
             else if(key.equals("transactions"))db.addTransaction(fa.getText().toString(),number(val(fb)),empty(val(fc),"دخل"));
@@ -87,16 +72,14 @@ public class MainActivity extends Activity {
         LinearLayout box=new LinearLayout(this);box.setPadding(18,4,18,4);box.setOrientation(1);box.setBackgroundColor(navy);
         EditText[] inputs;
         String[] cols;
-        if(key.equals("customers")) cols=new String[]{"name","phone","address"};
-        else if(key.equals("subscriptions")) cols=new String[]{"customer","plan","speed","start_at","end_at","price","status"};
+        if(key.equals("customers")) cols=new String[]{"name","phone","address"};\n        else if(key.equals("subscriptions")) cols=new String[]{"customer","plan","speed","start_at","end_at","price","status"};
         else if(key.equals("jobs")) cols=new String[]{"title","customer","technician","visit","status","cost"};
         else if(key.equals("appointments")) cols=new String[]{"title","when_at","notes"};
         else if(key.equals("transactions")) cols=new String[]{"title","amount","kind"};
         else if(key.equals("inventory")) cols=new String[]{"name","qty","price"};
         else cols=new String[]{"name","phone","specialty"};
         inputs=new EditText[cols.length];
-        String[] hints=key.equals("customers")?new String[]{"اسم العميل","رقم الهاتف","العنوان"}:
-            key.equals("subscriptions")?new String[]{"اسم العميل","اسم الباقة","السرعة","تاريخ البداية","تاريخ الانتهاء","السعر بالجنيه","الحالة"}:
+        String[] hints=key.equals("customers")?new String[]{"اسم العميل","رقم الهاتف","العنوان"}:\n            key.equals("subscriptions")?new String[]{"اسم العميل","اسم الباقة","السرعة","تاريخ البداية","تاريخ الانتهاء","السعر بالجنيه","الحالة"}:
             key.equals("jobs")?new String[]{"نوع الخدمة / وصف العمل","اسم العميل","اسم الفني","موعد الزيارة","الحالة","التكلفة"}:
             key.equals("appointments")?new String[]{"عنوان الموعد","التاريخ والوقت","ملاحظات"}:
             key.equals("transactions")?new String[]{"وصف العملية","المبلغ","النوع: دخل أو مصروف"}:
@@ -113,7 +96,8 @@ public class MainActivity extends Activity {
     private void scheduleReminder(String title,String when,String note){
         try{
             java.util.Date date=new SimpleDateFormat("yyyy-MM-dd HH:mm",Locale.US).parse(when);
-            if(date==null || date.getTime()<=System.currentTimeMillis()){toast("تم حفظ الموعد؛ اكتب موعدًا مستقبليًا بصيغة السنة-الشهر-اليوم ساعة:دقيقة للتنبيه");return;}            Intent intent=new Intent(this,ReminderReceiver.class);intent.putExtra("title",title);intent.putExtra("note",note);
+            if(date==null || date.getTime()<=System.currentTimeMillis()){toast("تم حفظ الموعد؛ اكتب موعدًا مستقبليًا بصيغة السنة-الشهر-اليوم ساعة:دقيقة للتنبيه");return;}
+            Intent intent=new Intent(this,ReminderReceiver.class);intent.putExtra("title",title);intent.putExtra("note",note);
             int id=(title+when).hashCode() & 0x7fffffff;PendingIntent pi=PendingIntent.getBroadcast(this,id,intent,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
             AlarmManager alarm=(AlarmManager)getSystemService(ALARM_SERVICE);alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,date.getTime(),pi);
             toast("تم حفظ الموعد وضبط التنبيه");
@@ -124,8 +108,7 @@ public class MainActivity extends Activity {
     private class DB extends SQLiteOpenHelper{
         DB(Context c){super(c,"speednet.db",null,2);}
         public void onCreate(SQLiteDatabase d){d.execSQL("CREATE TABLE customers(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT,phone TEXT,address TEXT)");
-            d.execSQL("CREATE TABLE subscriptions(id INTEGER PRIMARY KEY AUTOINCREMENT,customer TEXT,plan TEXT,speed TEXT,start_at TEXT,end_at TEXT,price REAL,status TEXT DEFAULT 'نشط')");
-            d.execSQL("CREATE TABLE jobs(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT,customer TEXT,technician TEXT,visit TEXT,status TEXT,cost REAL)");
+            d.execSQL("CREATE TABLE subscriptions(id INTEGER PRIMARY KEY AUTOINCREMENT,customer TEXT,plan TEXT,speed TEXT,start_at TEXT,end_at TEXT,price REAL,status TEXT DEFAULT 'نشط')");\n            d.execSQL("CREATE TABLE jobs(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT,customer TEXT,technician TEXT,visit TEXT,status TEXT,cost REAL)");
             d.execSQL("CREATE TABLE appointments(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT,when_at TEXT,notes TEXT)");
             d.execSQL("CREATE TABLE technicians(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT,phone TEXT,specialty TEXT)");
             d.execSQL("CREATE TABLE inventory(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT,qty REAL,price REAL)");
@@ -133,8 +116,7 @@ public class MainActivity extends Activity {
         public void onUpgrade(SQLiteDatabase d,int o,int n){if(o<2)d.execSQL("CREATE TABLE IF NOT EXISTS subscriptions(id INTEGER PRIMARY KEY AUTOINCREMENT,customer TEXT,plan TEXT,speed TEXT,start_at TEXT,end_at TEXT,price REAL,status TEXT DEFAULT 'نشط')");}
         void insert(String table,ContentValues v){getWritableDatabase().insert(table,null,v);}
         void addCustomer(String n,String p,String a){ContentValues v=new ContentValues();v.put("name",n);v.put("phone",p);v.put("address",a);insert("customers",v);}
-        void addSubscription(String customer,String plan,String speed,String start,String end,double price){ContentValues v=new ContentValues();v.put("customer",customer);v.put("plan",plan);v.put("speed",speed);v.put("start_at",start);v.put("end_at",end);v.put("price",price);v.put("status","نشط");insert("subscriptions",v);}
-        void addJob(String t,String c,String tech,String visit,String status,double cost){ContentValues v=new ContentValues();v.put("title",t);v.put("customer",c);v.put("technician",tech);v.put("visit",visit);v.put("status",status);v.put("cost",cost);insert("jobs",v);}
+        void addSubscription(String customer,String plan,String speed,String start,String end,double price){ContentValues v=new ContentValues();v.put("customer",customer);v.put("plan",plan);v.put("speed",speed);v.put("start_at",start);v.put("end_at",end);v.put("price",price);v.put("status","نشط");insert("subscriptions",v);}\n        void addJob(String t,String c,String tech,String visit,String status,double cost){ContentValues v=new ContentValues();v.put("title",t);v.put("customer",c);v.put("technician",tech);v.put("visit",visit);v.put("status",status);v.put("cost",cost);insert("jobs",v);}
         void addAppointment(String t,String w,String n){ContentValues v=new ContentValues();v.put("title",t);v.put("when_at",w);v.put("notes",n);insert("appointments",v);}
         void addTechnician(String n,String p,String s){ContentValues v=new ContentValues();v.put("name",n);v.put("phone",p);v.put("specialty",s);insert("technicians",v);}
         void addInventory(String n,double q,double p){ContentValues v=new ContentValues();v.put("name",n);v.put("qty",q);v.put("price",p);insert("inventory",v);}
@@ -150,8 +132,7 @@ public class MainActivity extends Activity {
         Cursor searchList(String t,String q){
             String columns;
             switch(t){
-                case "customers": columns="name LIKE ? OR phone LIKE ? OR address LIKE ?"; break;
-                case "subscriptions": columns="customer LIKE ? OR plan LIKE ? OR speed LIKE ? OR status LIKE ?"; break;
+                case "customers": columns="name LIKE ? OR phone LIKE ? OR address LIKE ?"; break;\n                case "subscriptions": columns="customer LIKE ? OR plan LIKE ? OR speed LIKE ? OR status LIKE ?"; break;
                 case "jobs": columns="title LIKE ? OR customer LIKE ? OR technician LIKE ? OR status LIKE ?"; break;
                 case "appointments": columns="title LIKE ? OR when_at LIKE ? OR notes LIKE ?"; break;
                 case "technicians": columns="name LIKE ? OR phone LIKE ? OR specialty LIKE ?"; break;
