@@ -232,6 +232,16 @@ jobs:
           node --check web/network-bridge.js
           python - <<'PY'
           from pathlib import Path
+          import re, subprocess
+          html=Path('web/index.html').read_text(encoding='utf-8')
+          scripts=re.findall(r'<script(?:\\s[^>]*)?>(.*?)</script>',html,re.S)
+          for i,script in enumerate(scripts):
+              p=Path(f'/tmp/speednet-inline-{i}.js')
+              p.write_text(script,encoding='utf-8')
+              subprocess.run(['node','--check',str(p)],check=True)
+          PY
+          python - <<'PY'
+          from pathlib import Path
           assert Path('web/index.html').read_bytes()==Path('android/app/src/main/assets/index.html').read_bytes()
           assert '<link rel="stylesheet" href="premium-theme.css">' in Path('web/index.html').read_text()
           assert '<script src="network-bridge.js"></script>' in Path('web/index.html').read_text()
