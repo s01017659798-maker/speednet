@@ -131,7 +131,13 @@ public class MainActivity extends Activity {
             d.execSQL("CREATE TABLE transactions(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT,amount REAL,kind TEXT,created TEXT)");
             d.execSQL("CREATE TABLE products(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT,category TEXT,sku TEXT,price REAL,qty REAL,details TEXT)");
             d.execSQL("CREATE TABLE store_orders(id INTEGER PRIMARY KEY AUTOINCREMENT,product TEXT,customer TEXT,phone TEXT,qty REAL,status TEXT,total REAL,created TEXT)");}
-        public void onUpgrade(SQLiteDatabase d,int o,int n){if(o<2)d.execSQL("CREATE TABLE IF NOT EXISTS subscriptions(id INTEGER PRIMARY KEY AUTOINCREMENT,customer TEXT,plan TEXT,speed TEXT,start_at TEXT,end_at TEXT,price REAL,status TEXT DEFAULT 'نشط')");}
+        public void onUpgrade(SQLiteDatabase d,int o,int n){
+            if(o<2)d.execSQL("CREATE TABLE IF NOT EXISTS subscriptions(id INTEGER PRIMARY KEY AUTOINCREMENT,customer TEXT,plan TEXT,speed TEXT,start_at TEXT,end_at TEXT,price REAL,status TEXT DEFAULT 'نشط')");
+            if(o<3){
+                d.execSQL("CREATE TABLE IF NOT EXISTS products(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT,category TEXT,sku TEXT,price REAL,qty REAL,details TEXT)");
+                d.execSQL("CREATE TABLE IF NOT EXISTS store_orders(id INTEGER PRIMARY KEY AUTOINCREMENT,product TEXT,customer TEXT,phone TEXT,qty REAL,status TEXT,total REAL,created TEXT)");
+            }
+        }
         void insert(String table,ContentValues v){getWritableDatabase().insert(table,null,v);}
         void addCustomer(String n,String p,String a){ContentValues v=new ContentValues();v.put("name",n);v.put("phone",p);v.put("address",a);insert("customers",v);}
         void addSubscription(String customer,String plan,String speed,String start,String end,double price){ContentValues v=new ContentValues();v.put("customer",customer);v.put("plan",plan);v.put("speed",speed);v.put("start_at",start);v.put("end_at",end);v.put("price",price);v.put("status","نشط");insert("subscriptions",v);}
@@ -145,7 +151,7 @@ public class MainActivity extends Activity {
         Cursor list(String t){return getReadableDatabase().rawQuery("SELECT * FROM "+t+" ORDER BY id DESC",null);}
         Cursor get(String t,int id){return getReadableDatabase().rawQuery("SELECT * FROM "+t+" WHERE id=?",new String[]{String.valueOf(id)});}
         void updateRecord(String key,int id,String[] cols,EditText[] fields){
-            String t=key.equals("customers")?"customers":key.equals("subscriptions")?"subscriptions":key.equals("jobs")?"jobs":key.equals("appointments")?"appointments":key.equals("transactions")?"transactions":key.equals("inventory")?"inventory":"technicians";
+            String t=key.equals("customers")?"customers":key.equals("subscriptions")?"subscriptions":key.equals("jobs")?"jobs":key.equals("appointments")?"appointments":key.equals("transactions")?"transactions":key.equals("inventory")?"inventory":key.equals("products")?"products":key.equals("store_orders")?"store_orders":"technicians";
             ContentValues v=new ContentValues();
             for(int i=0;i<cols.length;i++){String value=fields[i].getText().toString().trim();if(cols[i].equals("cost")||cols[i].equals("amount")||cols[i].equals("qty")||cols[i].equals("price"))v.put(cols[i],number(value));else v.put(cols[i],value);}
             getWritableDatabase().update(t,v,"id=?",new String[]{String.valueOf(id)});
