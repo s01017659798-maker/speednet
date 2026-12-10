@@ -83,7 +83,8 @@ public class MainActivity extends Activity {
         else if(key.equals("inventory")) cols=new String[]{"name","qty","price"};
         else cols=new String[]{"name","phone","specialty"};
         inputs=new EditText[cols.length];
-        String[] hints=key.equals("customers")?new String[]{"اسم العميل","رقم الهاتف","العنوان"}:\n            key.equals("subscriptions")?new String[]{"اسم العميل","اسم الباقة","السرعة","تاريخ البداية","تاريخ الانتهاء","السعر بالجنيه","الحالة"}:
+        String[] hints=key.equals("customers")?new String[]{"اسم العميل","رقم الهاتف","العنوان"}:
+            key.equals("subscriptions")?new String[]{"اسم العميل","اسم الباقة","السرعة","تاريخ البداية","تاريخ الانتهاء","السعر بالجنيه","الحالة"}:
             key.equals("jobs")?new String[]{"نوع الخدمة / وصف العمل","اسم العميل","اسم الفني","موعد الزيارة","الحالة","التكلفة"}:
             key.equals("appointments")?new String[]{"عنوان الموعد","التاريخ والوقت","ملاحظات"}:
             key.equals("transactions")?new String[]{"وصف العملية","المبلغ","النوع: دخل أو مصروف"}:
