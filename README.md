@@ -1,6 +1,11 @@
 # Speed Net
 
-Arabic RTL Android starter project for subscriber management.
+Arabic RTL native Android application for internet subscriber and network management.
+
+## Product sections
+The full approved section map and implementation sequence are documented in [docs/APP_SECTIONS.md](docs/APP_SECTIONS.md).
+
+Main areas: Dashboard, Subscribers, Plans & Subscriptions, Collections & Balances, Income & Expenses, Network Devices, Internet Control, Reports, Users & Permissions, Backup & Settings.
 
 ## Current implemented scope
 - Native Android application shell.
@@ -10,7 +15,7 @@ Arabic RTL Android starter project for subscriber management.
 - Minimum Android SDK: 23.
 
 ## Build
-The GitHub Actions workflow at `.github/workflows/android-build.yml` builds a debug APK and uploads it as an artifact.
+The GitHub Actions workflow at `.github/workflows/android-build.yml` is configured to build a debug APK and upload it as an artifact. A successful run and APK have not yet been verified.
 
 ## Not implemented or verified yet
 - MikroTik API connection and RouterOS v6/v7 compatibility.
