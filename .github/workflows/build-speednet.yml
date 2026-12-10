@@ -146,7 +146,7 @@ jobs:
               p=Path('speednet-src')/name
               html=p.read_text(encoding='utf-8')
               if 'SPEEDNET_OPTIONAL_FAULTS_START' not in html:
-                  html=html.replace('</body>', panel+'\\n</body>', 1)
+                  html=html.replace('</body>', panel+'\n</body>', 1)
               p.write_text(html,encoding='utf-8')
           service_panel = r"""
           <!-- SPEEDNET_SERVICE_DESK_START -->
@@ -215,7 +215,7 @@ jobs:
               p=Path('speednet-src')/name
               html=p.read_text(encoding='utf-8')
               if 'SPEEDNET_SERVICE_DESK_START' not in html:
-                  html=html.replace('</body>', service_panel+'\\n</body>', 1)
+                  html=html.replace('</body>', service_panel+'\n</body>', 1)
               p.write_text(html,encoding='utf-8')
           PY
       - uses: actions/setup-python@v5
