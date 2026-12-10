@@ -72,7 +72,9 @@ public class MainActivity extends Activity {
             else if(key.equals("transactions"))db.addTransaction(fa.getText().toString(),number(val(fb)),empty(val(fc),"دخل"));
             else if(key.equals("inventory"))db.addInventory(fa.getText().toString(),number(val(fb)),number(val(fc)));
             else if(key.equals("products"))db.addProduct(val(fa),val(fb),val(fc),number(val(fd)),number(val(fe)),val(ff));
-            else if(key.equals("store_orders"))db.addStoreOrder(val(fa),val(fb),val(fc),number(val(fd)),empty(val(fe),"جديد"),number(val(ff)));
+            else if(key.equals("store_orders")){
+                if(!db.addStoreOrder(val(fa),val(fb),val(fc),number(val(fd)),empty(val(fe),"جديد"))){return;}
+            }
             else db.addTechnician(fa.getText().toString(),val(fb),val(fc));
             showList(key);
         }).show();}
@@ -146,7 +148,28 @@ public class MainActivity extends Activity {
         void addTechnician(String n,String p,String s){ContentValues v=new ContentValues();v.put("name",n);v.put("phone",p);v.put("specialty",s);insert("technicians",v);}
         void addInventory(String n,double q,double p){ContentValues v=new ContentValues();v.put("name",n);v.put("qty",q);v.put("price",p);insert("inventory",v);}
         void addProduct(String n,String cat,String sku,double price,double qty,String details){ContentValues v=new ContentValues();v.put("name",n);v.put("category",cat);v.put("sku",sku);v.put("price",price);v.put("qty",qty);v.put("details",details);insert("products",v);}
-        void addStoreOrder(String product,String customer,String phone,double qty,String status,double total){ContentValues v=new ContentValues();v.put("product",product);v.put("customer",customer);v.put("phone",phone);v.put("qty",qty);v.put("status",status);v.put("total",total);v.put("created",new SimpleDateFormat("yyyy-MM-dd",Locale.US).format(new Date()));insert("store_orders",v);}
+        boolean addStoreOrder(String product,String customer,String phone,double qty,String status){
+            if(product.trim().isEmpty() || qty<=0){toast("حدد المنتج واكتب كمية صحيحة");return false;}
+            SQLiteDatabase d=getWritableDatabase();
+            Cursor p=d.rawQuery("SELECT id,price,qty FROM products WHERE name=? COLLATE NOCASE ORDER BY id DESC LIMIT 1",new String[]{product.trim()});
+            if(!p.moveToFirst()){p.close();toast("المنتج غير موجود في المتجر؛ أضفه أولاً");return false;}
+            int productId=p.getInt(0);double price=p.getDouble(1),available=p.getDouble(2);p.close();
+            if(available<qty){toast("الكمية المطلوبة أكبر من المخزون المتاح: "+available);return false;}
+            double total=price*qty;
+            d.beginTransaction();
+            try{
+                ContentValues order=new ContentValues();order.put("product",product);order.put("customer",customer);order.put("phone",phone);order.put("qty",qty);order.put("status",status);order.put("total",total);order.put("created",new SimpleDateFormat("yyyy-MM-dd",Locale.US).format(new Date()));
+                long orderId=d.insertOrThrow("store_orders",null,order);
+                ContentValues stock=new ContentValues();stock.put("qty",available-qty);
+                d.update("products",stock,"id=?",new String[]{String.valueOf(productId)});
+                ContentValues sale=new ContentValues();sale.put("title","بيع متجر: "+product+" — طلب رقم "+orderId);sale.put("amount",total);sale.put("kind","دخل");sale.put("created",new SimpleDateFormat("yyyy-MM-dd",Locale.US).format(new Date()));
+                d.insertOrThrow("transactions",null,sale);
+                d.setTransactionSuccessful();
+            }catch(Exception ex){toast("تعذر حفظ الطلب دون تغيير المخزون");return false;}
+            finally{d.endTransaction();}
+            toast("تم تسجيل الطلب وخصم المخزون وإضافة الإيراد: "+total+" ج.م");
+            return true;
+        }
         void addTransaction(String t,double a,String k){ContentValues v=new ContentValues();v.put("title",t);v.put("amount",a);v.put("kind",k);v.put("created",new SimpleDateFormat("yyyy-MM-dd",Locale.US).format(new Date()));insert("transactions",v);}
         Cursor list(String t){return getReadableDatabase().rawQuery("SELECT * FROM "+t+" ORDER BY id DESC",null);}
         Cursor get(String t,int id){return getReadableDatabase().rawQuery("SELECT * FROM "+t+" WHERE id=?",new String[]{String.valueOf(id)});}
