@@ -50,14 +50,15 @@ public class MainActivity extends Activity {
         else if(key.equals("transactions")){a=field(box,"وصف العملية");b=field(box,"المبلغ بالجنيه");c=field(box,"النوع: دخل أو مصروف");}
         else if(key.equals("inventory")){a=field(box,"اسم الصنف");b=field(box,"الكمية");c=field(box,"سعر الوحدة");}
         else {a=field(box,"اسم الفني");b=field(box,"رقم الهاتف");c=field(box,"التخصص");}
+        final EditText fa=a, fb=b, fc=c, fd=d, fe=e, ff=f;
         new AlertDialog.Builder(this).setTitle("إضافة — "+title(key)).setView(box).setNegativeButton("إلغاء",null).setPositiveButton("حفظ",(dialog,w)->{
-            if(a.getText().toString().trim().isEmpty()){toast("اكتب الاسم أو الوصف أولاً");return;}
-            if(key.equals("customers"))db.addCustomer(a.getText().toString(),val(b),val(c));
-            else if(key.equals("jobs"))db.addJob(a.getText().toString(),val(b),val(c),val(d),empty(val(e),"جديد"),number(val(f)));
-            else if(key.equals("appointments")){db.addAppointment(a.getText().toString(),val(b),val(c));scheduleReminder(a.getText().toString(),val(b),val(c));}
-            else if(key.equals("transactions"))db.addTransaction(a.getText().toString(),number(val(b)),empty(val(c),"دخل"));
-            else if(key.equals("inventory"))db.addInventory(a.getText().toString(),number(val(b)),number(val(c)));
-            else db.addTechnician(a.getText().toString(),val(b),val(c));
+            if(fa.getText().toString().trim().isEmpty()){toast("اكتب الاسم أو الوصف أولاً");return;}
+            if(key.equals("customers"))db.addCustomer(fa.getText().toString(),val(fb),val(fc));
+            else if(key.equals("jobs"))db.addJob(fa.getText().toString(),val(fb),val(fc),val(fd),empty(val(fe),"جديد"),number(val(ff)));
+            else if(key.equals("appointments")){db.addAppointment(fa.getText().toString(),val(fb),val(fc));scheduleReminder(fa.getText().toString(),val(fb),val(fc));}
+            else if(key.equals("transactions"))db.addTransaction(fa.getText().toString(),number(val(fb)),empty(val(fc),"دخل"));
+            else if(key.equals("inventory"))db.addInventory(fa.getText().toString(),number(val(fb)),number(val(fc)));
+            else db.addTechnician(fa.getText().toString(),val(fb),val(fc));
             showList(key);
         }).show();}
     private String val(EditText e){return e==null?"":e.getText().toString().trim();}
