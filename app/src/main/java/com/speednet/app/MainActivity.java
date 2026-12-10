@@ -45,11 +45,11 @@ public class MainActivity extends Activity {
             else if(key.equals("transactions"))line+="\n"+c.getString(2)+" • "+c.getString(3)+" ج.م • "+c.getString(4);
             else if(key.equals("inventory"))line+="\nالكمية: "+c.getString(2)+" • سعر: "+c.getString(3);
             else if(key.equals("products"))line+="\nالقسم: "+c.getString(2)+" • السعر: "+c.getString(4)+" ج.م • المتاح: "+c.getString(5);
-            else if(key.equals("store_orders"))line+="\nالعميل: "+c.getString(2)+" • الهاتف: "+c.getString(3)+" • الكمية: "+c.getString(5)+" • الإجمالي: "+c.getString(6)+" ج.م • الحالة: "+c.getString(7);
+            else if(key.equals("store_orders"))line+="\nالعميل: "+c.getString(2)+" • الهاتف: "+c.getString(3)+" • الكمية: "+c.getString(4)+" • الحالة: "+c.getString(5)+" • الإجمالي: "+c.getString(6)+" ج.م";
             else line+="\n"+c.getString(2);
             final int id=c.getInt(0);LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setPadding(8,8,8,8);card.setBackgroundColor(panel);TextView t=txt(line,15,Color.WHITE);card.addView(t);
             Button edit=btn("تعديل السجل");edit.setOnClickListener(v->editDialog(key,id));card.addView(edit);
-            Button del=btn(key.equals("store_orders")?"إلغاء الطلب وإرجاع المخزون":"حذف السجل");del.setOnClickListener(v->new AlertDialog.Builder(this).setMessage(key.equals("store_orders")?"تأكيد إلغاء الطلب وإرجاع المخزون؟":"تأكيد حذف السجل؟").setNegativeButton("إلغاء",null).setPositiveButton("حذف",(d,w)->{db.delete(table(key),id);showList(key);}).show());card.addView(del);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,6,0,6);body.addView(card,p);}
+            Button del=btn(key.equals("store_orders")?"إلغاء الطلب وإرجاع المخزون":"حذف السجل");del.setOnClickListener(v->new AlertDialog.Builder(this).setMessage(key.equals("store_orders")?"تأكيد إلغاء الطلب وإرجاع المخزون؟":"تأكيد حذف السجل؟").setNegativeButton("إلغاء",null).setPositiveButton(key.equals("store_orders")?"تأكيد الإلغاء":"حذف",(d,w)->{db.delete(table(key),id);showList(key);}).show());card.addView(del);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,6,0,6);body.addView(card,p);}
         c.close();}
     private EditText field(LinearLayout box,String hint){EditText e=new EditText(this);e.setSingleLine(true);e.setHint(hint);e.setTextColor(Color.WHITE);e.setHintTextColor(0xFFB7C1D1);e.setBackgroundTintList(android.content.res.ColorStateList.valueOf(gold));box.addView(e);return e;}
     private void addDialog(String key){LinearLayout box=new LinearLayout(this);box.setPadding(18,4,18,4);box.setOrientation(1);box.setBackgroundColor(navy);EditText a=null,b=null,c=null,d=null,e=null,f=null;
@@ -140,6 +140,15 @@ public class MainActivity extends Activity {
                 d.execSQL("CREATE TABLE IF NOT EXISTS products(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT,category TEXT,sku TEXT,price REAL,qty REAL,details TEXT)");
                 d.execSQL("CREATE TABLE IF NOT EXISTS store_orders(id INTEGER PRIMARY KEY AUTOINCREMENT,product TEXT,customer TEXT,phone TEXT,qty REAL,status TEXT,total REAL,created TEXT)");
             }
+            if(o<4){
+                if(!hasColumn(d,"store_orders","product_id"))d.execSQL("ALTER TABLE store_orders ADD COLUMN product_id INTEGER");
+                if(!hasColumn(d,"transactions","order_id"))d.execSQL("ALTER TABLE transactions ADD COLUMN order_id INTEGER");
+                if(!hasColumn(d,"transactions","product_id"))d.execSQL("ALTER TABLE transactions ADD COLUMN product_id INTEGER");
+            }
+        }
+        private boolean hasColumn(SQLiteDatabase d,String table,String column){
+            Cursor c=d.rawQuery("PRAGMA table_info("+table+")",null);
+            try{while(c.moveToNext())if(column.equalsIgnoreCase(c.getString(1)))return true;return false;}finally{c.close();}
         }
         void insert(String table,ContentValues v){getWritableDatabase().insert(table,null,v);}
         void addCustomer(String n,String p,String a){ContentValues v=new ContentValues();v.put("name",n);v.put("phone",p);v.put("address",a);insert("customers",v);}
@@ -164,7 +173,7 @@ public class MainActivity extends Activity {
                 ContentValues stock=new ContentValues();stock.put("qty",available-qty);
                 d.update("products",stock,"id=?",new String[]{String.valueOf(productId)});
                 ContentValues sale=new ContentValues();sale.put("title","بيع متجر: "+product+" — طلب رقم "+orderId);sale.put("amount",total);sale.put("kind","دخل");sale.put("created",new SimpleDateFormat("yyyy-MM-dd",Locale.US).format(new Date()));
-                d.insertOrThrow("transactions",null,sale);
+                sale.put("order_id",orderId);sale.put("product_id",productId);d.insertOrThrow("transactions",null,sale);
                 d.setTransactionSuccessful();
             }catch(Exception ex){toast("تعذر حفظ الطلب دون تغيير المخزون");return false;}
             finally{d.endTransaction();}
