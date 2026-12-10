@@ -32,8 +32,12 @@ public class MainActivity extends Activity {
         body.addView(txt("الخدمات: إنترنت وشبكات • كاميرات • دش وريسيفرات • شاشات • تمديد كابلات • صيانة عامة",14,0xFFD5DCE8));}
     private String table(String key){switch(key){case "customers":return "customers";case "jobs":return "jobs";case "appointments":return "appointments";case "technicians":return "technicians";case "inventory":return "inventory";default:return "transactions";}}
     private String title(String key){switch(key){case "customers":return "العملاء";case "jobs":return "طلبات الصيانة والتركيب";case "appointments":return "المواعيد والتذكيرات";case "technicians":return "الفنيون";case "inventory":return "المخزون";default:return "الحسابات والحركة المالية";}}
-    private void showList(String key){section=key;base(title(key));action("＋ إضافة جديد",()->addDialog(key));action("↻ تحديث القائمة",()->showList(key));action("⌂ الرئيسية",()->showHome());
-        Cursor c=db.list(table(key));if(c.getCount()==0)body.addView(txt("لا توجد سجلات حتى الآن",15,0xFFB7C1D1));
+    private void showList(String key){showList(key,"");}
+    private void showList(String key,String query){section=key;base(title(key));
+        EditText search=field(body,"بحث بالاسم أو الهاتف أو العنوان أو الحالة");
+        action("بحث",()->showList(key,search.getText().toString().trim()));
+        action("＋ إضافة جديد",()->addDialog(key));action("↻ تحديث القائمة",()->showList(key));action("⌂ الرئيسية",()->showHome());
+        Cursor c=db.searchList(table(key),query);if(c.getCount()==0)body.addView(txt(query.isEmpty()?"لا توجد سجلات حتى الآن":"لا توجد نتائج مطابقة للبحث",15,0xFFB7C1D1));
         while(c.moveToNext()){String line=c.getString(1);if(key.equals("customers"))line+="\nهاتف: "+c.getString(2)+" • "+c.getString(3);
             else if(key.equals("jobs"))line+="\nالعميل: "+c.getString(2)+" • الحالة: "+c.getString(5)+"\nالموعد: "+c.getString(4)+" • التكلفة: "+c.getString(6);
             else if(key.equals("appointments"))line+="\n"+c.getString(2)+" • "+c.getString(3);
@@ -70,7 +74,7 @@ public class MainActivity extends Activity {
             java.util.Date date=new SimpleDateFormat("yyyy-MM-dd HH:mm",Locale.US).parse(when);
             if(date==null || date.getTime()<=System.currentTimeMillis()){toast("تم حفظ الموعد؛ اكتب موعدًا مستقبليًا بصيغة السنة-الشهر-اليوم ساعة:دقيقة للتنبيه");return;}
             Intent intent=new Intent(this,ReminderReceiver.class);intent.putExtra("title",title);intent.putExtra("note",note);
-            int id=Math.abs((title+when).hashCode());PendingIntent pi=PendingIntent.getBroadcast(this,id,intent,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+            int id=(title+when).hashCode() & 0x7fffffff;PendingIntent pi=PendingIntent.getBroadcast(this,id,intent,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
             AlarmManager alarm=(AlarmManager)getSystemService(ALARM_SERVICE);alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,date.getTime(),pi);
             toast("تم حفظ الموعد وضبط التنبيه");
         }catch(Exception ex){toast("تم حفظ الموعد، لكن صيغة التاريخ غير صحيحة للتنبيه");}
@@ -94,6 +98,21 @@ public class MainActivity extends Activity {
         void addInventory(String n,double q,double p){ContentValues v=new ContentValues();v.put("name",n);v.put("qty",q);v.put("price",p);insert("inventory",v);}
         void addTransaction(String t,double a,String k){ContentValues v=new ContentValues();v.put("title",t);v.put("amount",a);v.put("kind",k);v.put("created",new SimpleDateFormat("yyyy-MM-dd",Locale.US).format(new Date()));insert("transactions",v);}
         Cursor list(String t){return getReadableDatabase().rawQuery("SELECT * FROM "+t+" ORDER BY id DESC",null);}
+        Cursor searchList(String t,String q){
+            String columns;
+            switch(t){
+                case "customers": columns="name LIKE ? OR phone LIKE ? OR address LIKE ?"; break;
+                case "jobs": columns="title LIKE ? OR customer LIKE ? OR technician LIKE ? OR status LIKE ?"; break;
+                case "appointments": columns="title LIKE ? OR when_at LIKE ? OR notes LIKE ?"; break;
+                case "technicians": columns="name LIKE ? OR phone LIKE ? OR specialty LIKE ?"; break;
+                case "inventory": columns="name LIKE ?"; break;
+                default: columns="title LIKE ? OR kind LIKE ? OR created LIKE ?";
+            }
+            if(q==null || q.trim().isEmpty()) return list(t);
+            String[] parts=columns.split(" OR "); String[] args=new String[parts.length];
+            for(int i=0;i<args.length;i++) args[i]="%"+q.trim()+"%";
+            return getReadableDatabase().rawQuery("SELECT * FROM "+t+" WHERE "+columns+" ORDER BY id DESC",args);
+        }
         int count(String t){Cursor c=getReadableDatabase().rawQuery("SELECT COUNT(*) FROM "+t,null);c.moveToFirst();int n=c.getInt(0);c.close();return n;}
         int sum(String t,String col,String where){Cursor c=getReadableDatabase().rawQuery("SELECT COALESCE(SUM("+col+"),0) FROM "+t+" WHERE "+where,null);c.moveToFirst();int n=(int)c.getDouble(0);c.close();return n;}
         void delete(String t,int id){getWritableDatabase().delete(t,"id=?",new String[]{String.valueOf(id)});}
