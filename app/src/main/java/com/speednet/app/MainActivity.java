@@ -28,10 +28,10 @@ public class MainActivity extends Activity {
     private void action(String label,Runnable r){Button b=btn(label);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,7,0,7);body.addView(b,p);b.setOnClickListener(v->r.run());}
     private void showHome(){section="home";base("إدارة النشاط والخدمات");int customers=db.count("customers"),jobs=db.count("jobs"),appointments=db.count("appointments"),income=db.sum("transactions","amount","kind='دخل'"),expense=db.sum("transactions","amount","kind='مصروف'");
         TextView stats=txt("العملاء: "+customers+"     أوامر الشغل: "+jobs+"\nالمواعيد: "+appointments+"\nالإيرادات: "+income+" ج.م   المصروفات: "+expense+" ج.م\nصافي الحركة: "+(income-expense)+" ج.م",16,Color.WHITE);stats.setBackgroundColor(panel);body.addView(stats);
-        action("👥 العملاء",()->showList("customers"));action("🌐 اشتراكات الإنترنت",()->showList("subscriptions"));action("🛠 الصيانة والتركيبات",()->showList("jobs"));action("📅 المواعيد والتذكيرات",()->showList("appointments"));action("👨‍🔧 الفنيون",()->showList("technicians"));action("📦 المخزون وقطع الغيار",()->showList("inventory"));action("🛒 متجر المنتجات",()->showList("products"));action("🧾 طلبات المتجر",()->showList("store_orders"));action("💰 الإيرادات والمصروفات",()->showList("transactions"));action("🌐 الشبكة والراوترات",()->network());action("🔄 تحديث لوحة التحكم",()->showHome());
+        action("👥 العملاء",()->showList("customers"));action("🌐 اشتراكات الإنترنت",()->showList("subscriptions"));action("🛠 الصيانة والتركيبات",()->showList("jobs"));action("📅 المواعيد والتذكيرات",()->showList("appointments"));action("👨‍🔧 الفنيون",()->showList("technicians"));action("📦 المخزون وقطع الغيار",()->showList("inventory"));action("🛒 متجر المنتجات",()->showList("products"));action("🧾 طلبات المتجر",()->showList("store_orders"));action("🧾 الفواتير والتحصيلات",()->showList("invoices"));action("💰 الإيرادات والمصروفات",()->showList("transactions"));action("🌐 الشبكة والراوترات",()->network());action("🔄 تحديث لوحة التحكم",()->showHome());
         body.addView(txt("الخدمات: إنترنت وشبكات • كاميرات • دش وريسيفرات • شاشات • تمديد كابلات • صيانة عامة",14,0xFFD5DCE8));}
-    private String table(String key){switch(key){case "customers":return "customers";case "subscriptions":return "subscriptions";case "jobs":return "jobs";case "appointments":return "appointments";case "technicians":return "technicians";case "inventory":return "inventory";case "products":return "products";case "store_orders":return "store_orders";default:return "transactions";}}
-    private String title(String key){switch(key){case "customers":return "العملاء";case "subscriptions":return "اشتراكات الإنترنت";case "jobs":return "طلبات الصيانة والتركيب";case "appointments":return "المواعيد والتذكيرات";case "technicians":return "الفنيون";case "inventory":return "المخزون";case "products":return "متجر المنتجات";case "store_orders":return "طلبات المتجر";default:return "الحسابات والحركة المالية";}}
+    private String table(String key){switch(key){case "customers":return "customers";case "subscriptions":return "subscriptions";case "jobs":return "jobs";case "appointments":return "appointments";case "technicians":return "technicians";case "inventory":return "inventory";case "products":return "products";case "store_orders":return "store_orders";case "invoices":return "invoices";default:return "transactions";}}
+    private String title(String key){switch(key){case "customers":return "العملاء";case "subscriptions":return "اشتراكات الإنترنت";case "jobs":return "طلبات الصيانة والتركيب";case "appointments":return "المواعيد والتذكيرات";case "technicians":return "الفنيون";case "inventory":return "المخزون";case "products":return "متجر المنتجات";case "store_orders":return "طلبات المتجر";case "invoices":return "الفواتير والتحصيلات";default:return "الحسابات والحركة المالية";}}
     private void showList(String key){showList(key,"");}
     private void showList(String key,String query){section=key;base(title(key));
         EditText search=field(body,"بحث بالاسم أو الهاتف أو العنوان أو الحالة");
@@ -46,9 +46,10 @@ public class MainActivity extends Activity {
             else if(key.equals("inventory"))line+="\nالكمية: "+c.getString(2)+" • سعر: "+c.getString(3);
             else if(key.equals("products"))line+="\nالقسم: "+c.getString(2)+" • السعر: "+c.getString(4)+" ج.م • المتاح: "+c.getString(5);
             else if(key.equals("store_orders"))line+="\nالعميل: "+c.getString(2)+" • الهاتف: "+c.getString(3)+" • الكمية: "+c.getString(4)+" • الحالة: "+c.getString(5)+" • الإجمالي: "+c.getString(6)+" ج.م";
+            else if(key.equals("invoices"))line+="\n"+c.getString(2)+" • الإجمالي: "+c.getString(3)+" ج.م • المدفوع: "+c.getString(4)+" ج.م • المتبقي: "+(c.getDouble(3)-c.getDouble(4))+" ج.م • "+c.getString(5);
             else line+="\n"+c.getString(2);
             final int id=c.getInt(0);LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setPadding(8,8,8,8);card.setBackgroundColor(panel);TextView t=txt(line,15,Color.WHITE);card.addView(t);
-            Button edit=btn("تعديل السجل");edit.setOnClickListener(v->editDialog(key,id));card.addView(edit);
+            if(!key.equals("invoices")){Button edit=btn("تعديل السجل");edit.setOnClickListener(v->editDialog(key,id));card.addView(edit);}else{Button pay=btn("＋ تسجيل دفعة");pay.setOnClickListener(v->paymentDialog(id));card.addView(pay);}
             Button del=btn(key.equals("store_orders")?"إلغاء الطلب وإرجاع المخزون":"حذف السجل");del.setOnClickListener(v->new AlertDialog.Builder(this).setMessage(key.equals("store_orders")?"تأكيد إلغاء الطلب وإرجاع المخزون؟":"تأكيد حذف السجل؟").setNegativeButton("إلغاء",null).setPositiveButton(key.equals("store_orders")?"تأكيد الإلغاء":"حذف",(d,w)->{db.delete(table(key),id);showList(key);}).show());card.addView(del);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,6,0,6);body.addView(card,p);}
         c.close();}
     private EditText field(LinearLayout box,String hint){EditText e=new EditText(this);e.setSingleLine(true);e.setHint(hint);e.setTextColor(Color.WHITE);e.setHintTextColor(0xFFB7C1D1);e.setBackgroundTintList(android.content.res.ColorStateList.valueOf(gold));box.addView(e);return e;}
@@ -61,6 +62,7 @@ public class MainActivity extends Activity {
         else if(key.equals("inventory")){a=field(box,"اسم الصنف");b=field(box,"الكمية");c=field(box,"سعر الوحدة");}
         else if(key.equals("products")){a=field(box,"اسم المنتج");b=field(box,"القسم");c=field(box,"كود المنتج");d=field(box,"السعر بالجنيه");e=field(box,"الكمية المتاحة");f=field(box,"المواصفات والتفاصيل");}
         else if(key.equals("store_orders")){a=field(box,"اسم المنتج");b=field(box,"اسم العميل");c=field(box,"رقم الهاتف");d=field(box,"الكمية");e=field(box,"الحالة (جديد / قيد التجهيز / تم التسليم)");f=field(box,"الإجمالي بالجنيه");}
+        else if(key.equals("invoices")){a=field(box,"اسم العميل");b=field(box,"وصف الفاتورة");c=field(box,"إجمالي الفاتورة بالجنيه");d=field(box,"المبلغ المدفوع الآن (اختياري)");}
         else {a=field(box,"اسم الفني");b=field(box,"رقم الهاتف");c=field(box,"التخصص");}
         final EditText fa=a, fb=b, fc=c, fd=d, fe=e, ff=f;
         new AlertDialog.Builder(this).setTitle("إضافة — "+title(key)).setView(box).setNegativeButton("إلغاء",null).setPositiveButton("حفظ",(dialog,w)->{
@@ -75,10 +77,13 @@ public class MainActivity extends Activity {
             else if(key.equals("store_orders")){
                 if(!db.addStoreOrder(val(fa),val(fb),val(fc),number(val(fd)),empty(val(fe),"جديد"))){return;}
             }
+            else if(key.equals("invoices")){if(!db.addInvoice(val(fa),val(fb),number(val(fc)),number(val(fd))))return;}
             else db.addTechnician(fa.getText().toString(),val(fb),val(fc));
             showList(key);
         }).show();}
+    private void paymentDialog(int invoiceId){EditText amount=new EditText(this);amount.setSingleLine(true);amount.setInputType(8194);amount.setHint("قيمة الدفعة بالجنيه");new AlertDialog.Builder(this).setTitle("تسجيل تحصيل").setView(amount).setNegativeButton("إلغاء",null).setPositiveButton("حفظ الدفعة",(d,w)->{if(db.addPayment(invoiceId,number(amount.getText().toString().trim())))showList("invoices");}).show();}
     private void editDialog(String key,int id){
+        if(key.equals("invoices")){new AlertDialog.Builder(this).setMessage("لا يمكن تعديل إجمالي الفاتورة بعد تسجيل التحصيل؛ سجل دفعة أو أنشئ فاتورة تصحيحية حفاظًا على الحسابات.").setPositiveButton("حسنًا",null).show();return;}
         if(key.equals("store_orders")){new AlertDialog.Builder(this).setMessage("تعديل تفاصيل الطلب بعد خصم المخزون قد يسبب اختلافًا في الحسابات. لإلغاء الطلب استخدم زر إلغاء الطلب وإرجاع المخزون.").setPositiveButton("حسنًا",null).show();return;}
         Cursor row=db.get(table(key),id);if(!row.moveToFirst()){row.close();return;}
         LinearLayout box=new LinearLayout(this);box.setPadding(18,4,18,4);box.setOrientation(1);box.setBackgroundColor(navy);
@@ -124,7 +129,7 @@ public class MainActivity extends Activity {
     private void network(){base("الشبكة والراوترات");body.addView(txt("قسم إعدادات الشبكة مخصص لربط آمن بخادم وسيط داخل الشبكة. لم يتم تفعيل أوامر MikroTik بعد، ولن نعرض حالة اتصال غير مختبرة.",15,Color.WHITE));action("إضافة بيانات جهاز للشبكة",()->new AlertDialog.Builder(this).setMessage("أضف جهاز الراوتر أو السيرفر من قسم الفنيين/الملاحظات مؤقتاً. الربط الفعلي يتطلب إعداد عنوان الخادم ومفتاح اتصال آمن واختبار RouterOS 6 أو 7.").setPositiveButton("حسنًا",null).show());action("⌂ الرئيسية",()->showHome());}
     private void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
     private class DB extends SQLiteOpenHelper{
-        DB(Context c){super(c,"speednet.db",null,4);}
+        DB(Context c){super(c,"speednet.db",null,5);}
         public void onCreate(SQLiteDatabase d){d.execSQL("CREATE TABLE customers(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT,phone TEXT,address TEXT)");
             d.execSQL("CREATE TABLE subscriptions(id INTEGER PRIMARY KEY AUTOINCREMENT,customer TEXT,plan TEXT,speed TEXT,start_at TEXT,end_at TEXT,price REAL,status TEXT DEFAULT 'نشط')");
             d.execSQL("CREATE TABLE jobs(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT,customer TEXT,technician TEXT,visit TEXT,status TEXT,cost REAL)");
@@ -133,7 +138,9 @@ public class MainActivity extends Activity {
             d.execSQL("CREATE TABLE inventory(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT,qty REAL,price REAL)");
             d.execSQL("CREATE TABLE transactions(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT,amount REAL,kind TEXT,created TEXT,order_id INTEGER,product_id INTEGER)");
             d.execSQL("CREATE TABLE products(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT,category TEXT,sku TEXT,price REAL,qty REAL,details TEXT)");
-            d.execSQL("CREATE TABLE store_orders(id INTEGER PRIMARY KEY AUTOINCREMENT,product TEXT,customer TEXT,phone TEXT,qty REAL,status TEXT,total REAL,created TEXT,product_id INTEGER)");}
+            d.execSQL("CREATE TABLE store_orders(id INTEGER PRIMARY KEY AUTOINCREMENT,product TEXT,customer TEXT,phone TEXT,qty REAL,status TEXT,total REAL,created TEXT,product_id INTEGER)");
+            d.execSQL("CREATE TABLE invoices(id INTEGER PRIMARY KEY AUTOINCREMENT,customer TEXT,description TEXT,total REAL,paid REAL,status TEXT,created TEXT)");
+            d.execSQL("CREATE TABLE payments(id INTEGER PRIMARY KEY AUTOINCREMENT,invoice_id INTEGER,amount REAL,created TEXT)");}
         public void onUpgrade(SQLiteDatabase d,int o,int n){
             if(o<2)d.execSQL("CREATE TABLE IF NOT EXISTS subscriptions(id INTEGER PRIMARY KEY AUTOINCREMENT,customer TEXT,plan TEXT,speed TEXT,start_at TEXT,end_at TEXT,price REAL,status TEXT DEFAULT 'نشط')");
             if(o<3){
@@ -144,6 +151,10 @@ public class MainActivity extends Activity {
                 if(!hasColumn(d,"store_orders","product_id"))d.execSQL("ALTER TABLE store_orders ADD COLUMN product_id INTEGER");
                 if(!hasColumn(d,"transactions","order_id"))d.execSQL("ALTER TABLE transactions ADD COLUMN order_id INTEGER");
                 if(!hasColumn(d,"transactions","product_id"))d.execSQL("ALTER TABLE transactions ADD COLUMN product_id INTEGER");
+            }
+            if(o<5){
+                d.execSQL("CREATE TABLE IF NOT EXISTS invoices(id INTEGER PRIMARY KEY AUTOINCREMENT,customer TEXT,description TEXT,total REAL,paid REAL,status TEXT,created TEXT)");
+                d.execSQL("CREATE TABLE IF NOT EXISTS payments(id INTEGER PRIMARY KEY AUTOINCREMENT,invoice_id INTEGER,amount REAL,created TEXT)");
             }
         }
         private boolean hasColumn(SQLiteDatabase d,String table,String column){
@@ -180,6 +191,11 @@ public class MainActivity extends Activity {
             toast("تم تسجيل الطلب وخصم المخزون وإضافة الإيراد: "+total+" ج.م");
             return true;
         }
+        boolean addInvoice(String customer,String description,double total,double paid){
+            if(customer.trim().isEmpty()||description.trim().isEmpty()||total<=0||paid<0||paid>total){toast("راجع بيانات الفاتورة والمبلغ المدفوع");return false;}
+            SQLiteDatabase d=getWritableDatabase();d.beginTransaction();try{String status=paid>=total?"مدفوعة":paid>0?"مدفوعة جزئيًا":"غير مدفوعة";ContentValues v=new ContentValues();v.put("customer",customer);v.put("description",description);v.put("total",total);v.put("paid",paid);v.put("status",status);v.put("created",new SimpleDateFormat("yyyy-MM-dd",Locale.US).format(new Date()));long id=d.insertOrThrow("invoices",null,v);if(paid>0){ContentValues p=new ContentValues();p.put("invoice_id",id);p.put("amount",paid);p.put("created",new SimpleDateFormat("yyyy-MM-dd",Locale.US).format(new Date()));d.insertOrThrow("payments",null,p);ContentValues t=new ContentValues();t.put("title","تحصيل فاتورة رقم "+id+" — "+customer);t.put("amount",paid);t.put("kind","دخل");t.put("created",new SimpleDateFormat("yyyy-MM-dd",Locale.US).format(new Date()));d.insertOrThrow("transactions",null,t);}d.setTransactionSuccessful();}catch(Exception ex){toast("تعذر حفظ الفاتورة");return false;}finally{d.endTransaction();}toast("تم حفظ الفاتورة");return true;
+        }
+        boolean addPayment(int invoiceId,double amount){if(amount<=0){toast("اكتب مبلغًا صحيحًا");return false;}SQLiteDatabase d=getWritableDatabase();d.beginTransaction();try{Cursor c=d.rawQuery("SELECT customer,total,paid,status FROM invoices WHERE id=?",new String[]{String.valueOf(invoiceId)});if(!c.moveToFirst()){c.close();toast("الفاتورة غير موجودة");return false;}String customer=c.getString(0);double total=c.getDouble(1),paid=c.getDouble(2);c.close();double remaining=total-paid;if(amount>remaining+0.0001){toast("المبلغ أكبر من المتبقي: "+remaining+" ج.م");return false;}double next=paid+amount;ContentValues inv=new ContentValues();inv.put("paid",next);inv.put("status",next>=total?"مدفوعة":"مدفوعة جزئيًا");d.update("invoices",inv,"id=?",new String[]{String.valueOf(invoiceId)});ContentValues p=new ContentValues();p.put("invoice_id",invoiceId);p.put("amount",amount);p.put("created",new SimpleDateFormat("yyyy-MM-dd",Locale.US).format(new Date()));d.insertOrThrow("payments",null,p);ContentValues t=new ContentValues();t.put("title","تحصيل فاتورة رقم "+invoiceId+" — "+customer);t.put("amount",amount);t.put("kind","دخل");t.put("created",new SimpleDateFormat("yyyy-MM-dd",Locale.US).format(new Date()));d.insertOrThrow("transactions",null,t);d.setTransactionSuccessful();}catch(Exception ex){toast("تعذر تسجيل الدفعة");return false;}finally{d.endTransaction();}toast("تم تسجيل الدفعة وتحديث المتبقي");return true;}
         void addTransaction(String t,double a,String k){ContentValues v=new ContentValues();v.put("title",t);v.put("amount",a);v.put("kind",k);v.put("created",new SimpleDateFormat("yyyy-MM-dd",Locale.US).format(new Date()));insert("transactions",v);}
         Cursor list(String t){return getReadableDatabase().rawQuery("SELECT * FROM "+t+" ORDER BY id DESC",null);}
         Cursor get(String t,int id){return getReadableDatabase().rawQuery("SELECT * FROM "+t+" WHERE id=?",new String[]{String.valueOf(id)});}
@@ -200,6 +216,7 @@ public class MainActivity extends Activity {
                 case "inventory": columns="name LIKE ?"; break;
                 case "products": columns="name LIKE ? OR category LIKE ? OR sku LIKE ? OR details LIKE ?"; break;
                 case "store_orders": columns="product LIKE ? OR customer LIKE ? OR phone LIKE ? OR status LIKE ?"; break;
+                case "invoices": columns="customer LIKE ? OR description LIKE ? OR status LIKE ?"; break;
                 default: columns="title LIKE ? OR kind LIKE ? OR created LIKE ?";
             }
             if(q==null || q.trim().isEmpty()) return list(t);
