@@ -1,6 +1,6 @@
 package com.speednet.app;
 
-import android.app.*;
+import android.app.*;\nimport android.Manifest;\nimport android.content.pm.PackageManager;\nimport android.net.Uri;\nimport java.util.Calendar;
 import android.os.Bundle;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -17,7 +17,7 @@ import java.util.Locale;
 public class MainActivity extends Activity {
     private final int navy=Color.rgb(10,22,48), panel=Color.rgb(20,37,68), gold=Color.rgb(226,184,92), blue=Color.rgb(48,151,220);
     private DB db; private LinearLayout root, body; private String section="home";
-    @Override public void onCreate(Bundle b){super.onCreate(b); getWindow().setStatusBarColor(navy);getWindow().setNavigationBarColor(navy);db=new DB(this);showHome();}
+    @Override public void onCreate(Bundle b){super.onCreate(b); getWindow().setStatusBarColor(navy);getWindow().setNavigationBarColor(navy);db=new DB(this); if(android.os.Build.VERSION.SDK_INT>=33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED) requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},77); showHome();}
     private TextView txt(String s,int z,int c){TextView t=new TextView(this);t.setText(s);t.setTextSize(z);t.setTextColor(c);t.setGravity(Gravity.CENTER_VERTICAL);t.setPadding(14,10,14,10);return t;}
     private Button btn(String s){Button b=new Button(this);b.setText(s);b.setTextColor(navy);b.setAllCaps(false);b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(gold));return b;}
     private void base(String title){ScrollView sc=new ScrollView(this);root=new LinearLayout(this);root.setOrientation(1);root.setPadding(16,14,16,24);root.setBackgroundColor(navy);root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);sc.addView(root);setContentView(sc);
@@ -52,7 +52,7 @@ public class MainActivity extends Activity {
             if(a.getText().toString().trim().isEmpty()){toast("اكتب الاسم أو الوصف أولاً");return;}
             if(key.equals("customers"))db.addCustomer(a.getText().toString(),val(b),val(c));
             else if(key.equals("jobs"))db.addJob(a.getText().toString(),val(b),val(c),val(d),empty(val(e),"جديد"),number(val(f)));
-            else if(key.equals("appointments"))db.addAppointment(a.getText().toString(),val(b),val(c));
+            else if(key.equals("appointments")){db.addAppointment(a.getText().toString(),val(b),val(c));scheduleReminder(a.getText().toString(),val(b),val(c));}
             else if(key.equals("transactions"))db.addTransaction(a.getText().toString(),number(val(b)),empty(val(c),"دخل"));
             else if(key.equals("inventory"))db.addInventory(a.getText().toString(),number(val(b)),number(val(c)));
             else db.addTechnician(a.getText().toString(),val(b),val(c));
@@ -61,6 +61,17 @@ public class MainActivity extends Activity {
     private String val(EditText e){return e==null?"":e.getText().toString().trim();}
     private String empty(String s,String d){return s.isEmpty()?d:s;}
     private double number(String s){try{return Double.parseDouble(s);}catch(Exception ex){return 0;}}
+
+    private void scheduleReminder(String title,String when,String note){
+        try{
+            java.util.Date date=new SimpleDateFormat("yyyy-MM-dd HH:mm",Locale.US).parse(when);
+            if(date==null || date.getTime()<=System.currentTimeMillis()){toast("تم حفظ الموعد؛ اكتب موعدًا مستقبليًا بصيغة السنة-الشهر-اليوم ساعة:دقيقة للتنبيه");return;}
+            Intent intent=new Intent(this,ReminderReceiver.class);intent.putExtra("title",title);intent.putExtra("note",note);
+            int id=Math.abs((title+when).hashCode());PendingIntent pi=PendingIntent.getBroadcast(this,id,intent,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+            AlarmManager alarm=(AlarmManager)getSystemService(ALARM_SERVICE);alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,date.getTime(),pi);
+            toast("تم حفظ الموعد وضبط التنبيه");
+        }catch(Exception ex){toast("تم حفظ الموعد، لكن صيغة التاريخ غير صحيحة للتنبيه");}
+    }
     private void network(){base("الشبكة والراوترات");body.addView(txt("قسم إعدادات الشبكة مخصص لربط آمن بخادم وسيط داخل الشبكة. لم يتم تفعيل أوامر MikroTik بعد، ولن نعرض حالة اتصال غير مختبرة.",15,Color.WHITE));action("إضافة بيانات جهاز للشبكة",()->new AlertDialog.Builder(this).setMessage("أضف جهاز الراوتر أو السيرفر من قسم الفنيين/الملاحظات مؤقتاً. الربط الفعلي يتطلب إعداد عنوان الخادم ومفتاح اتصال آمن واختبار RouterOS 6 أو 7.").setPositiveButton("حسنًا",null).show());action("⌂ الرئيسية",()->showHome());}
     private void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
     private class DB extends SQLiteOpenHelper{
