@@ -44,7 +44,9 @@ public class MainActivity extends Activity {
             else if(key.equals("transactions"))line+="\n"+c.getString(2)+" • "+c.getString(3)+" ج.م • "+c.getString(4);
             else if(key.equals("inventory"))line+="\nالكمية: "+c.getString(2)+" • سعر: "+c.getString(3);
             else line+="\n"+c.getString(2);
-            final int id=c.getInt(0);LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setPadding(8,8,8,8);card.setBackgroundColor(panel);TextView t=txt(line,15,Color.WHITE);card.addView(t);Button del=btn("حذف السجل");del.setOnClickListener(v->new AlertDialog.Builder(this).setMessage("تأكيد حذف السجل؟").setNegativeButton("إلغاء",null).setPositiveButton("حذف",(d,w)->{db.delete(table(key),id);showList(key);}).show());card.addView(del);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,6,0,6);body.addView(card,p);}
+            final int id=c.getInt(0);LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setPadding(8,8,8,8);card.setBackgroundColor(panel);TextView t=txt(line,15,Color.WHITE);card.addView(t);
+            Button edit=btn("تعديل السجل");edit.setOnClickListener(v->editDialog(key,id));card.addView(edit);
+            Button del=btn("حذف السجل");del.setOnClickListener(v->new AlertDialog.Builder(this).setMessage("تأكيد حذف السجل؟").setNegativeButton("إلغاء",null).setPositiveButton("حذف",(d,w)->{db.delete(table(key),id);showList(key);}).show());card.addView(del);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,6,0,6);body.addView(card,p);}
         c.close();}
     private EditText field(LinearLayout box,String hint){EditText e=new EditText(this);e.setSingleLine(true);e.setHint(hint);e.setTextColor(Color.WHITE);e.setHintTextColor(0xFFB7C1D1);e.setBackgroundTintList(android.content.res.ColorStateList.valueOf(gold));box.addView(e);return e;}
     private void addDialog(String key){LinearLayout box=new LinearLayout(this);box.setPadding(18,4,18,4);box.setOrientation(1);box.setBackgroundColor(navy);EditText a=null,b=null,c=null,d=null,e=null,f=null;
@@ -65,6 +67,28 @@ public class MainActivity extends Activity {
             else db.addTechnician(fa.getText().toString(),val(fb),val(fc));
             showList(key);
         }).show();}
+    private void editDialog(String key,int id){
+        Cursor row=db.get(table(key),id);if(!row.moveToFirst()){row.close();return;}
+        LinearLayout box=new LinearLayout(this);box.setPadding(18,4,18,4);box.setOrientation(1);box.setBackgroundColor(navy);
+        EditText[] inputs;
+        String[] cols;
+        if(key.equals("customers")) cols=new String[]{"name","phone","address"};
+        else if(key.equals("jobs")) cols=new String[]{"title","customer","technician","visit","status","cost"};
+        else if(key.equals("appointments")) cols=new String[]{"title","when_at","notes"};
+        else if(key.equals("transactions")) cols=new String[]{"title","amount","kind"};
+        else if(key.equals("inventory")) cols=new String[]{"name","qty","price"};
+        else cols=new String[]{"name","phone","specialty"};
+        inputs=new EditText[cols.length];
+        String[] hints=key.equals("customers")?new String[]{"اسم العميل","رقم الهاتف","العنوان"}:
+            key.equals("jobs")?new String[]{"نوع الخدمة / وصف العمل","اسم العميل","اسم الفني","موعد الزيارة","الحالة","التكلفة"}:
+            key.equals("appointments")?new String[]{"عنوان الموعد","التاريخ والوقت","ملاحظات"}:
+            key.equals("transactions")?new String[]{"وصف العملية","المبلغ","النوع: دخل أو مصروف"}:
+            key.equals("inventory")?new String[]{"اسم الصنف","الكمية","سعر الوحدة"}:new String[]{"اسم الفني","رقم الهاتف","التخصص"};
+        for(int i=0;i<cols.length;i++){inputs[i]=field(box,hints[i]);int ix=row.getColumnIndex(cols[i]);if(ix>=0)inputs[i].setText(row.getString(ix));}
+        row.close();
+        new AlertDialog.Builder(this).setTitle("تعديل — "+title(key)).setView(box).setNegativeButton("إلغاء",null)
+            .setPositiveButton("حفظ التعديلات",(d,w)->{db.updateRecord(key,id,cols,inputs);showList(key);}).show();
+    }
     private String val(EditText e){return e==null?"":e.getText().toString().trim();}
     private String empty(String s,String d){return s.isEmpty()?d:s;}
     private double number(String s){try{return Double.parseDouble(s);}catch(Exception ex){return 0;}}
@@ -98,6 +122,13 @@ public class MainActivity extends Activity {
         void addInventory(String n,double q,double p){ContentValues v=new ContentValues();v.put("name",n);v.put("qty",q);v.put("price",p);insert("inventory",v);}
         void addTransaction(String t,double a,String k){ContentValues v=new ContentValues();v.put("title",t);v.put("amount",a);v.put("kind",k);v.put("created",new SimpleDateFormat("yyyy-MM-dd",Locale.US).format(new Date()));insert("transactions",v);}
         Cursor list(String t){return getReadableDatabase().rawQuery("SELECT * FROM "+t+" ORDER BY id DESC",null);}
+        Cursor get(String t,int id){return getReadableDatabase().rawQuery("SELECT * FROM "+t+" WHERE id=?",new String[]{String.valueOf(id)});}
+        void updateRecord(String key,int id,String[] cols,EditText[] fields){
+            String t=key.equals("customers")?"customers":key.equals("jobs")?"jobs":key.equals("appointments")?"appointments":key.equals("transactions")?"transactions":key.equals("inventory")?"inventory":"technicians";
+            ContentValues v=new ContentValues();
+            for(int i=0;i<cols.length;i++){String value=fields[i].getText().toString().trim();if(cols[i].equals("cost")||cols[i].equals("amount")||cols[i].equals("qty")||cols[i].equals("price"))v.put(cols[i],number(value));else v.put(cols[i],value);}
+            getWritableDatabase().update(t,v,"id=?",new String[]{String.valueOf(id)});
+        }
         Cursor searchList(String t,String q){
             String columns;
             switch(t){
