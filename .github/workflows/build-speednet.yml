@@ -1,4 +1,4 @@
-name: Speed Net 2.3.8 — Original Avatar Design
+name: Speed Net 2.3.9 — Original Avatar Design
 on:
   workflow_dispatch:
   push:
@@ -21,6 +21,8 @@ jobs:
           cp -a speednet-src/web/. speednet-src/android/app/src/main/assets/
           cp overrides/premium-theme.css speednet-src/web/premium-theme.css
           cp overrides/premium-theme.css speednet-src/android/app/src/main/assets/premium-theme.css
+          cp overrides/network-bridge.js speednet-src/web/network-bridge.js
+          cp overrides/network-bridge.js speednet-src/android/app/src/main/assets/network-bridge.js
           python - <<'PY'
           from pathlib import Path
           for name in ('web/index.html','android/app/src/main/assets/index.html'):
@@ -29,11 +31,14 @@ jobs:
               marker='<link rel="stylesheet" href="premium-theme.css">'
               if marker not in s:
                   s=s.replace('</head>', marker+'\\n</head>', 1)
-              s=s.replace('الإصدار 2.3.5 تجريبي','الإصدار 2.3.8 تجريبي')
+              s=s.replace('الإصدار 2.3.5 تجريبي','الإصدار 2.3.9 تجريبي')
+              script='<script src="network-bridge.js"></script>'
+              if script not in s:
+                  s=s.replace('</body>', script+'\\n</body>', 1)
               p.write_text(s,encoding='utf-8')
           gradle=Path('speednet-src/android/app/build.gradle')
           s=gradle.read_text(encoding='utf-8')
-          s=s.replace("versionCode 28", "versionCode 31").replace("versionName '2.3.5'", "versionName '2.3.8'")
+          s=s.replace("versionCode 28", "versionCode 32").replace("versionName '2.3.5'", "versionName '2.3.9'")
           if 'signingConfigs {' not in s:
               s=s.rsplit('}',1)[0] + '''
               signingConfigs {
@@ -130,10 +135,13 @@ jobs:
           pytest -q speednet-bridge/test_server.py
           node --check web/app.js
           node --check web/sw.js
+          node --check web/network-bridge.js
           python - <<'PY'
           from pathlib import Path
           assert Path('web/index.html').read_bytes()==Path('android/app/src/main/assets/index.html').read_bytes()
           assert '<link rel="stylesheet" href="premium-theme.css">' in Path('web/index.html').read_text()
+          assert '<script src="network-bridge.js"></script>' in Path('web/index.html').read_text()
+          assert Path('web/network-bridge.js').read_bytes()==Path('android/app/src/main/assets/network-bridge.js').read_bytes()
           PY
       - uses: actions/setup-java@v4
         with:
@@ -171,7 +179,7 @@ jobs:
         run: |
           APK=speednet-src/android/app/build/outputs/apk/release/app-release.apk
           BADGING=$("$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK")
-          echo "$BADGING" | grep -F "versionCode='31' versionName='2.3.8'"
+          echo "$BADGING" | grep -F "versionCode='32' versionName='2.3.9'"
           CERTS=$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK")
           echo "$CERTS"
           echo "$CERTS" | grep -F "Signer #1 certificate SHA-256 digest: 22521e40bacaec5f59009d1bb2124d2696358df0678383a5861b46a098f5a998" >/dev/null || {
@@ -181,24 +189,24 @@ jobs:
       - name: Create complete delivery
         run: |
           mkdir -p delivery
-          cp speednet-src/android/app/build/outputs/apk/release/app-release.apk delivery/SpeedNet-2.3.8-release.apk
+          cp speednet-src/android/app/build/outputs/apk/release/app-release.apk delivery/SpeedNet-2.3.9-release.apk
           cp speednet-src/README_AR.md delivery/
           printf '%s\n' \
-            'Speed Net 2.3.8 — إصدار تجريبي موقّع' \
+            'Speed Net 2.3.9 — إصدار تجريبي موقّع' \
             '' \
-            '- Android versionCode 31 / versionName 2.3.8.' \
+            '- Android versionCode 31 / versionName 2.3.9.' \
             '- الحد الأدنى Android 6 (API 23) مع target SDK 35.' \
             '- يدعم اختبار اتصال MikroTik عبر API-SSL، مع مسار REST/HTTPS لأجهزة RouterOS 7 حسب إعداد الراوتر.' \
             '- الربط الحالي للقراءة فقط؛ لا يغيّر إعدادات الراوتر أو حسابات المشتركين.' \
             '- يلزم اختبار الاتصال على راوتر فعلي بنظام RouterOS 6 و7 قبل الاعتماد التشغيلي.' \
             '- البيانات المحلية لا تتم مزامنتها بين الأجهزة في هذه النسخة.' \
-            > delivery/RELEASE-2.3.8-AR.txt
+            > delivery/RELEASE-2.3.9-AR.txt
           cd speednet-src
-          zip -qr "$GITHUB_WORKSPACE/delivery/SpeedNet-2.3.8-source.zip" . -x '.git/*' '*/build/*' '*/.gradle/*' '*/__pycache__/*' '*/.pytest_cache/*' '*.pyc'
+          zip -qr "$GITHUB_WORKSPACE/delivery/SpeedNet-2.3.9-source.zip" . -x '.git/*' '*/build/*' '*/.gradle/*' '*/__pycache__/*' '*/.pytest_cache/*' '*.pyc'
           cd "$GITHUB_WORKSPACE/delivery"
-          zip -q SpeedNet-2.3.8-Complete.zip SpeedNet-2.3.8-release.apk SpeedNet-2.3.8-source.zip README_AR.md RELEASE-2.3.8-AR.txt
+          zip -q SpeedNet-2.3.9-Complete.zip SpeedNet-2.3.9-release.apk SpeedNet-2.3.9-source.zip README_AR.md RELEASE-2.3.9-AR.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: SpeedNet-2.3.8-Stable-Signed
-          path: delivery/SpeedNet-2.3.8-Complete.zip
+          name: SpeedNet-2.3.9-Stable-Signed
+          path: delivery/SpeedNet-2.3.9-Complete.zip
           if-no-files-found: error
