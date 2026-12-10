@@ -28,7 +28,7 @@ public class MainActivity extends Activity {
     private void action(String label,Runnable r){Button b=btn(label);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,7,0,7);body.addView(b,p);b.setOnClickListener(v->r.run());}
     private void showHome(){section="home";base("إدارة النشاط والخدمات");int customers=db.count("customers"),jobs=db.count("jobs"),appointments=db.count("appointments"),income=db.sum("transactions","amount","kind='دخل'"),expense=db.sum("transactions","amount","kind='مصروف'");
         TextView stats=txt("العملاء: "+customers+"     أوامر الشغل: "+jobs+"\nالمواعيد: "+appointments+"\nالإيرادات: "+income+" ج.م   المصروفات: "+expense+" ج.م\nصافي الحركة: "+(income-expense)+" ج.م",16,Color.WHITE);stats.setBackgroundColor(panel);body.addView(stats);
-        action("👥 العملاء",()->showList("customers"));action("🌐 اشتراكات الإنترنت",()->showList("subscriptions"));action("🛠 الصيانة والتركيبات",()->showList("jobs"));action("📅 المواعيد والتذكيرات",()->showList("appointments"));action("👨‍🔧 الفنيون",()->showList("technicians"));action("📦 المخزون وقطع الغيار",()->showList("inventory"));action("🛒 متجر المنتجات",()->showList("products"));action("🧾 طلبات المتجر",()->showList("store_orders"));action("🧾 الفواتير والتحصيلات",()->showList("invoices"));action("💰 الإيرادات والمصروفات",()->showList("transactions"));action("🌐 الشبكة والراوترات",()->network());action("🔄 تحديث لوحة التحكم",()->showHome());
+        action("👥 العملاء",()->showList("customers"));action("🌐 اشتراكات الإنترنت",()->showList("subscriptions"));action("🛠 الصيانة والتركيبات",()->showList("jobs"));action("📅 المواعيد والتذكيرات",()->showList("appointments"));action("👨‍🔧 الفنيون",()->showList("technicians"));action("📦 المخزون وقطع الغيار",()->showList("inventory"));action("🛒 متجر المنتجات وإدارة الأصناف",()->showList("products"));action("🛍 تصفح المتجر واختيار المنتجات",()->browseStore());action("🧾 طلبات المتجر",()->showList("store_orders"));action("🧾 الفواتير والتحصيلات",()->showList("invoices"));action("💰 الإيرادات والمصروفات",()->showList("transactions"));action("🌐 الشبكة والراوترات",()->network());action("🔄 تحديث لوحة التحكم",()->showHome());
         body.addView(txt("الخدمات: إنترنت وشبكات • كاميرات • دش وريسيفرات • شاشات • تمديد كابلات • صيانة عامة",14,0xFFD5DCE8));}
     private String table(String key){switch(key){case "customers":return "customers";case "subscriptions":return "subscriptions";case "jobs":return "jobs";case "appointments":return "appointments";case "technicians":return "technicians";case "inventory":return "inventory";case "products":return "products";case "store_orders":return "store_orders";case "invoices":return "invoices";default:return "transactions";}}
     private String title(String key){switch(key){case "customers":return "العملاء";case "subscriptions":return "اشتراكات الإنترنت";case "jobs":return "طلبات الصيانة والتركيب";case "appointments":return "المواعيد والتذكيرات";case "technicians":return "الفنيون";case "inventory":return "المخزون";case "products":return "متجر المنتجات";case "store_orders":return "طلبات المتجر";case "invoices":return "الفواتير والتحصيلات";default:return "الحسابات والحركة المالية";}}
@@ -125,6 +125,33 @@ public class MainActivity extends Activity {
             AlarmManager alarm=(AlarmManager)getSystemService(ALARM_SERVICE);alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,date.getTime(),pi);
             toast("تم حفظ الموعد وضبط التنبيه");
         }catch(Exception ex){toast("تم حفظ الموعد، لكن صيغة التاريخ غير صحيحة للتنبيه");}
+    }
+    private void browseStore(){
+        base("متجر Speed Net — اختر المنتج");
+        action("⌂ الرئيسية",()->showHome());
+        Cursor products=db.list("products");
+        if(products.getCount()==0)body.addView(txt("المتجر فارغ حاليًا. أضف المنتجات من إدارة الأصناف أولاً.",15,0xFFB7C1D1));
+        while(products.moveToNext()){
+            int id=products.getInt(0);String name=products.getString(1),category=products.getString(2),details=products.getString(6);
+            double price=products.getDouble(4),qty=products.getDouble(5);
+            LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setPadding(10,10,10,10);card.setBackgroundColor(panel);
+            card.addView(txt(name+"\\nالقسم: "+category+" • السعر: "+price+" ج.م • المتاح: "+qty+"\\n"+details,15,Color.WHITE));
+            Button choose=btn(qty>0?"اختيار المنتج وطلبه":"غير متاح — نفد المخزون");choose.setEnabled(qty>0);choose.setOnClickListener(v->orderProductDialog(id));card.addView(choose);
+            LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,6,0,6);body.addView(card,p);
+        }
+        products.close();
+    }
+    private void orderProductDialog(int productId){
+        Cursor p=db.get("products",productId);if(!p.moveToFirst()){p.close();toast("المنتج لم يعد متاحًا");return;}
+        String name=p.getString(p.getColumnIndex("name"));double price=p.getDouble(p.getColumnIndex("price"));double stock=p.getDouble(p.getColumnIndex("qty"));String details=p.getString(p.getColumnIndex("details"));p.close();
+        if(stock<=0){toast("المنتج نفد من المخزون");return;}
+        LinearLayout box=new LinearLayout(this);box.setPadding(18,4,18,4);box.setOrientation(1);box.setBackgroundColor(navy);
+        box.addView(txt(name+" — "+price+" ج.م\\nالمتاح: "+stock+"\\n"+details,15,Color.WHITE));
+        EditText customer=field(box,"اسم العميل");EditText phone=field(box,"رقم الهاتف");EditText quantity=field(box,"الكمية المطلوبة");quantity.setInputType(8194);quantity.setText("1");
+        new AlertDialog.Builder(this).setTitle("طلب المنتج").setView(box).setNegativeButton("رجوع",null).setPositiveButton("تأكيد الطلب",(d,w)->{
+            if(customer.getText().toString().trim().isEmpty()){toast("اكتب اسم العميل");return;}
+            if(db.addStoreOrder(name,customer.getText().toString().trim(),phone.getText().toString().trim(),number(quantity.getText().toString().trim()),"جديد"))browseStore();
+        }).show();
     }
     private void network(){base("الشبكة والراوترات");body.addView(txt("قسم إعدادات الشبكة مخصص لربط آمن بخادم وسيط داخل الشبكة. لم يتم تفعيل أوامر MikroTik بعد، ولن نعرض حالة اتصال غير مختبرة.",15,Color.WHITE));action("إضافة بيانات جهاز للشبكة",()->new AlertDialog.Builder(this).setMessage("أضف جهاز الراوتر أو السيرفر من قسم الفنيين/الملاحظات مؤقتاً. الربط الفعلي يتطلب إعداد عنوان الخادم ومفتاح اتصال آمن واختبار RouterOS 6 أو 7.").setPositiveButton("حسنًا",null).show());action("⌂ الرئيسية",()->showHome());}
     private void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
