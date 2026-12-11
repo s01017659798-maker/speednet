@@ -36,7 +36,7 @@ public class MainActivity extends Activity {
     private void showList(String key,String query){section=key;base(title(key));
         EditText search=field(body,"بحث بالاسم أو الهاتف أو العنوان أو الحالة");
         action("بحث",()->showList(key,search.getText().toString().trim()));
-        action("＋ إضافة جديد",()->addDialog(key));action("↻ تحديث القائمة",()->showList(key));action("⌂ الرئيسية",()->showHome());
+        if(!key.equals("customer_requests"))action("＋ إضافة جديد",()->addDialog(key));action("↻ تحديث القائمة",()->showList(key));action("⌂ الرئيسية",()->showHome());
         Cursor c=db.searchList(table(key),query);if(c.getCount()==0)body.addView(txt(query.isEmpty()?"لا توجد سجلات حتى الآن":"لا توجد نتائج مطابقة للبحث",15,0xFFB7C1D1));
         while(c.moveToNext()){String line=c.getString(1);if(key.equals("customer_requests"))line+="\nالهاتف: "+c.getString(2)+" • "+c.getString(3)+"\nالقسم: "+c.getString(4)+" • النوع: "+c.getString(5)+"\nالتفاصيل: "+c.getString(6)+"\nالموعد: "+c.getString(7)+" • الحالة: "+c.getString(8);
             else if(key.equals("customers"))line+="\nهاتف: "+c.getString(2)+" • "+c.getString(3);
